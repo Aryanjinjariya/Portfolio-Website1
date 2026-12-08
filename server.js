@@ -2,6 +2,7 @@ const express = require('express')
 const connectDB = require('./config/db')
 const cors = require('cors')
 const fs = require('fs')
+const path = require('path')
 require('dotenv').config()
 
 const app = express()
@@ -10,25 +11,41 @@ const app = express()
 connectDB()
 
 // Create upload folder if not exists
-if (!fs.existsSync('./upload')) {
-	fs.mkdirSync('./upload')
+const uploadPath = path.join(__dirname, 'upload')
+
+if (!fs.existsSync(uploadPath)) {
+	fs.mkdirSync(uploadPath, { recursive: true })
 }
 
-// Middleware
-app.use(express.json())
+// Allowed Frontend Origins
+const allowedOrigins = [
+	'https://portfolio1-tau-green.vercel.app',
+	'http://localhost:5173'
+]
 
+// CORS Configuration
 app.use(
 	cors({
-		origin: [
-			'https://portfolio-website1-zeta-eight.vercel.app',
-			'http://localhost:5173'
-		],
-		credentials: true
+		origin: (origin, callback) => {
+			if (!origin || allowedOrigins.includes(origin)) {
+				return callback(null, true)
+			}
+
+			console.log('Blocked by CORS:', origin)
+			return callback(new Error('Not allowed by CORS'))
+		},
+		credentials: true,
+		methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+		allowedHeaders: ['Content-Type', 'Authorization', 'x-auth-token']
 	})
 )
 
+// Body Parser
+app.use(express.json())
+app.use(express.urlencoded({ extended: true }))
+
 // Static Upload Folder
-app.use('/upload', express.static('upload'))
+app.use('/upload', express.static(uploadPath))
 
 // Routes
 app.use('/api/register-admin', require('./route/api/register-Admin'))
