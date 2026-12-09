@@ -1,3 +1,4 @@
+
 const express = require('express')
 const Admin = require('../../models/Admin')
 const bcrypt = require('bcryptjs')
@@ -8,45 +9,83 @@ const router = express.Router()
 
 // Admin Login
 router.post('/', async (req, res) => {
-	const { email, password } = req.body
+    try {
+        const { email, password } = req.body
 
-	try {
-		// Check admin exists
-		let admin = await Admin.findOne({ email })
+        // Validate input
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                msg: 'Email and password are required'
+            })
+        }
 
-		if (!admin) {
-			return res.status(400).json({ msg: 'Invalid Credentials' })
-		}
+        // Check JWT secret
+        if (!process.env.JWT_SECRET) {
+            console.error('JWT_SECRET is missing')
+            return res.status(500).json({
+                success: false,
+                msg: 'Server configuration error'
+            })
+        }
 
-		// Compare password
-		const isMatch = await bcrypt.compare(password, admin.password)
+        // Find admin
+        const admin = await Admin.findOne({
+            email: email.trim().toLowerCase()
+        })
 
-		if (!isMatch) {
-			return res.status(400).json({ msg: 'Invalid Credentials' })
-		}
+        if (!admin) {
+            return res.status(401).json({
+                success: false,
+                msg: 'Invalid email or password'
+            })
+        }
 
-		// JWT Payload
-		const payload = {
-			admin: {
-				id: admin.id
-			}
-		}
+        // Compare password
+        const isMatch = await bcrypt.compare(
+            password,
+            admin.password
+        )
 
-		// Generate Token
-		jwt.sign(
-			payload,
-			process.env.JWT_SECRET,
-			{ expiresIn: '1d' },
-			(err, token) => {
-				if (err) throw err
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                msg: 'Invalid email or password'
+            })
+        }
 
-				res.json({ token })
-			}
-		)
-	} catch (err) {
-		console.error(err.message)
-		res.status(500).send('Server Error')
-	}
+        // JWT Payload
+        const payload = {
+            admin: {
+                id: admin.id
+            }
+        }
+
+        // Generate token
+        const token = jwt.sign(
+            payload,
+            process.env.JWT_SECRET,
+            { expiresIn: '1d' }
+        )
+
+        return res.status(200).json({
+            success: true,
+            msg: 'Admin login successful',
+            token,
+            admin: {
+                id: admin.id,
+                email: admin.email
+            }
+        })
+
+    } catch (err) {
+        console.error('Admin Login Error:', err)
+
+        return res.status(500).json({
+            success: false,
+            msg: 'Internal Server Error'
+        })
+    }
 })
 
 module.exports = router
