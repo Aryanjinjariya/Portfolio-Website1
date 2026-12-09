@@ -53,6 +53,7 @@ app.use('/api/login-admin', require('./route/api/login-Admin'))
 app.use('/api/contact', require('./route/api/contact'))
 app.use('/api/project', require('./route/api/project'))
 app.use('/api/stats-admin', require('./route/api/stats-admin'))
+app.use('/api/password-admin', require('./route/api/password-admin'))
 
 // Test Route
 app.get('/', (req, res) => {

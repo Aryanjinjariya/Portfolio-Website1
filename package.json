@@ -24,7 +24,7 @@
     "mongodb": "^7.1.0",
     "mongoose": "^9.1.6",
     "multer": "^2.0.2",
-    "nodemailer": "^8.0.1",
+    "nodemailer": "^10.6.5",
     "require": "^0.4.4"
   },
   "devDependencies": {
