@@ -1,70 +1,154 @@
+import {
+	FaArrowUp,
+	FaEnvelope,
+	FaGithub,
+	FaHeart,
+	FaLinkedin
+} from 'react-icons/fa'
 import { Link } from 'react-router-dom'
 
+const quickLinks = [
+	{ label: 'Home', path: '/' },
+	{ label: 'About', path: '/about' },
+	{ label: 'Skills', path: '/skills' },
+	{ label: 'Projects', path: '/projects' },
+	{ label: 'Education', path: '/education' },
+	{ label: 'Services', path: '/service' },
+	{ label: 'Contact', path: '/contact' }
+]
+
+const socialLinks = [
+	{
+		label: 'GitHub',
+		href: 'https://github.com/Aryanjinjariya',
+		icon: FaGithub
+	},
+	{
+		label: 'LinkedIn',
+		href: 'https://linkedin.com/in/aryan-jinjariya-807a23125',
+		icon: FaLinkedin
+	},
+	{
+		label: 'Email',
+		href: 'mailto:aryan13.aj@gmail.com',
+		icon: FaEnvelope
+	}
+]
+
 const Footer = () => {
+	const scrollToTop = () => {
+		window.scrollTo({ top: 0, behavior: 'smooth' })
+	}
+
 	return (
-		<footer className='bg-gray-900 text-gray-300 mt-20'>
-			{/* MAIN SECTION */}
-			<div className='max-w-6xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-3 gap-10'>
-				{/* LEFT */}
+		<footer className='relative mt-20 overflow-hidden border-t border-gray-200 bg-gray-50 text-gray-700 transition-colors duration-300 dark:border-gray-800 dark:bg-[#080d19] dark:text-gray-300'>
+			{/* Decorative background */}
+			<div className='pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-indigo-500/5 blur-3xl' />
+			<div className='pointer-events-none absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-blue-500/5 blur-3xl' />
+
+			<div className='relative mx-auto grid max-w-6xl gap-12 px-6 py-16 sm:grid-cols-2 lg:grid-cols-3 lg:gap-16'>
+				{/* Brand */}
 				<div>
-					<h3 className='text-2xl font-bold text-white'>Aryan Jinjariya</h3>
+					<Link to='/' className='inline-block'>
+						<h2 className='text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white'>
+							Aryan<span className='text-indigo-500'>.</span>
+						</h2>
+					</Link>
 
-					<p className='mt-3 text-sm text-gray-400'>
-						MERN Stack Developer building modern scalable web applications with
-						React, Node, Express & MongoDB.
+					<p className='mt-5 max-w-sm text-sm leading-7 text-gray-600 dark:text-gray-400'>
+						Full-stack developer focused on building modern, responsive, and
+						practical web applications using React, Node.js, Express, and
+						MongoDB.
 					</p>
+
+					<div className='mt-6 flex items-center gap-3'>
+						{socialLinks.map(({ label, href, icon: Icon }) => (
+							<a
+								key={label}
+								href={href}
+								target={label === 'Email' ? undefined : '_blank'}
+								rel={label === 'Email' ? undefined : 'noopener noreferrer'}
+								aria-label={label}
+								title={label}
+								className='flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white dark:border-gray-700 dark:bg-[#101827] dark:text-gray-300'
+							>
+								<Icon size={18} />
+							</a>
+						))}
+					</div>
 				</div>
 
-				{/* CENTER */}
-				<div className='flex flex-col space-y-3'>
-					<h4 className='text-white font-semibold mb-2'>Quick Links</h4>
+				{/* Quick links */}
+				<div>
+					<h3 className='text-sm font-bold uppercase tracking-[0.18em] text-gray-900 dark:text-white'>
+						Quick Links
+					</h3>
 
-					<Link className='hover:text-white transition' to='/'>
-						Home
-					</Link>
-					<Link className='hover:text-white transition' to='/about'>
-						About
-					</Link>
-					<Link className='hover:text-white transition' to='/projects'>
-						Projects
-					</Link>
-					<Link className='hover:text-white transition' to='/contact'>
-						Contact
-					</Link>
+					<div className='mt-6 grid grid-cols-2 gap-x-6 gap-y-4'>
+						{quickLinks.map(link => (
+							<Link
+								key={link.path}
+								to={link.path}
+								className='w-fit text-sm text-gray-600 transition-colors hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400'
+							>
+								{link.label}
+							</Link>
+						))}
+					</div>
 				</div>
 
-				{/* RIGHT */}
-				<div className='flex flex-col space-y-3'>
-					<h4 className='text-white font-semibold mb-2'>Connect</h4>
+				{/* Contact */}
+				<div>
+					<h3 className='text-sm font-bold uppercase tracking-[0.18em] text-gray-900 dark:text-white'>
+						Let’s Connect
+					</h3>
+
+					<p className='mt-6 text-sm leading-7 text-gray-600 dark:text-gray-400'>
+						Have an idea or opportunity? Feel free to reach out. I’d be happy to
+						connect.
+					</p>
 
 					<a
-						href='https://github.com/'
-						target='_blank'
-						className='hover:text-white transition'
+						href='mailto:aryan13.aj@gmail.com'
+						className='mt-5 inline-flex items-center gap-3 break-all text-sm font-semibold text-indigo-600 transition-colors hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300'
 					>
-						GitHub
+						<FaEnvelope className='shrink-0' />
+						aryan13.aj@gmail.com
 					</a>
 
-					<a
-						href='https://linkedin.com/'
-						target='_blank'
-						className='hover:text-white transition'
-					>
-						LinkedIn
-					</a>
-
-					<a
-						href='mailto:your@email.com'
-						className='hover:text-white transition'
-					>
-						Email
-					</a>
+					<div className='mt-6'>
+						<Link
+							to='/contact'
+							className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-500/20'
+						>
+							Contact Me
+							<span aria-hidden='true'>→</span>
+						</Link>
+					</div>
 				</div>
 			</div>
 
-			{/* BOTTOM BAR */}
-			<div className='border-t border-gray-800 py-4 text-center text-sm text-gray-500'>
-				© 2026 Aryan Jinjariya. All rights reserved.
+			{/* Bottom bar */}
+			<div className='relative border-t border-gray-200 dark:border-gray-800'>
+				<div className='mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-6 text-center sm:flex-row sm:text-left'>
+					<p className='text-xs text-gray-500 dark:text-gray-500'>
+						© {new Date().getFullYear()} Aryan Jinjariya. All rights reserved.
+					</p>
+
+					<p className='flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-500'>
+						Built with <FaHeart className='text-red-500' /> using React
+					</p>
+
+					<button
+						type='button'
+						onClick={scrollToTop}
+						aria-label='Back to top'
+						title='Back to top'
+						className='flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white dark:border-gray-700 dark:bg-[#101827] dark:text-gray-300'
+					>
+						<FaArrowUp />
+					</button>
+				</div>
 			</div>
 		</footer>
 	)

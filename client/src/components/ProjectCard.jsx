@@ -1,3 +1,4 @@
+import { FaArrowRight, FaExternalLinkAlt, FaGithub } from 'react-icons/fa'
 import { useNavigate } from 'react-router-dom'
 
 const ProjectCard = ({ project }) => {
@@ -5,58 +6,116 @@ const ProjectCard = ({ project }) => {
 
 	const BASE_URL = 'https://portfolio-website1-ejud.onrender.com'
 
+	const imageUrl = project.image
+		? project.image.startsWith('http')
+			? project.image
+			: `${BASE_URL}${project.image.startsWith('/') ? '' : '/'}${project.image}`
+		: 'https://dummyimage.com/800x500/151b2b/ffffff&text=Project+Preview'
+
+	const description =
+		project.description ||
+		'Explore this project to learn more about its features and implementation.'
+
+	const handleCardClick = () => {
+		navigate(`/project/${project._id}`)
+	}
+
+	const handleKeyDown = event => {
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault()
+			handleCardClick()
+		}
+	}
+
 	return (
-		<div
-			onClick={() => navigate(`/project/${project._id}`)}
-			className='bg-white rounded-2xl shadow-lg overflow-hidden cursor-pointer
-                 hover:shadow-2xl hover:scale-[1.02] transition duration-300'
+		<article
+			role='link'
+			tabIndex={0}
+			aria-label={`View details for ${project.title}`}
+			onClick={handleCardClick}
+			onKeyDown={handleKeyDown}
+			className='group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-800 dark:bg-[#101827] dark:hover:border-indigo-500/50'
 		>
-			{/* IMAGE */}
-			<div className='h-48 overflow-hidden'>
+			{/* PROJECT IMAGE */}
+			<div className='relative aspect-[16/10] overflow-hidden bg-gray-100 dark:bg-gray-800'>
 				<img
-					src={`${BASE_URL}${project.image}`}
-					alt={project.title}
-					className='w-full h-full object-cover hover:scale-110 transition duration-500'
-					onError={e => {
-						e.target.src =
-							'https://dummyimage.com/600x400/cccccc/000000&text=No+Image'
+					src={imageUrl}
+					alt={`${project.title} project preview`}
+					loading='lazy'
+					className='h-full w-full object-cover transition-transform duration-700 group-hover:scale-110'
+					onError={event => {
+						event.currentTarget.onerror = null
+						event.currentTarget.src =
+							'https://dummyimage.com/800x500/151b2b/ffffff&text=Project+Preview'
 					}}
 				/>
+
+				<div className='absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-80' />
+
+				{project.category && (
+					<div className='absolute left-4 top-4'>
+						<span className='rounded-full border border-white/20 bg-black/50 px-3 py-1.5 text-xs font-semibold text-white shadow backdrop-blur-md'>
+							{project.category}
+						</span>
+					</div>
+				)}
+
+				<div className='absolute bottom-4 right-4 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-white text-indigo-600 opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100'>
+					<FaArrowRight />
+				</div>
 			</div>
 
-			{/* CONTENT */}
-			<div className='p-5'>
-				{/* CATEGORY */}
-				<span className='text-xs px-3 py-1 bg-blue-100 text-blue-600 rounded-full'>
-					{project.category || 'Project'}
-				</span>
-
-				{/* TITLE */}
-				<h3 className='text-lg font-bold mt-3 text-gray-800'>
-					{project.title}
+			{/* PROJECT DETAILS */}
+			<div className='flex flex-1 flex-col p-5 sm:p-6'>
+				<h3 className='text-xl font-bold text-gray-900 transition-colors group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400'>
+					{project.title || 'Untitled Project'}
 				</h3>
 
-				{/* DESCRIPTION */}
-				<p className='text-sm text-gray-600 mt-2'>
-					{project.description?.slice(0, 120)}...
+				<p className='mt-3 min-h-[4.5rem] text-sm leading-7 text-gray-600 dark:text-gray-400'>
+					{description.length > 120
+						? `${description.slice(0, 120).trim()}...`
+						: description}
 				</p>
 
-				{/* TECH STACK */}
-				<div className='mt-3 text-sm text-gray-700'>
-					<span className='font-semibold'>Tech:</span>{' '}
-					{project.techstack || '--'}
+				{/* TECHNOLOGY STACK */}
+				<div className='mt-4'>
+					<p className='mb-2 text-xs font-bold uppercase tracking-wider text-gray-400'>
+						Technologies
+					</p>
+
+					<div className='flex flex-wrap gap-2'>
+						{(project.techstack || '')
+							.split(',')
+							.map(tech => tech.trim())
+							.filter(Boolean)
+							.slice(0, 5)
+							.map((tech, index) => (
+								<span
+									key={`${tech}-${index}`}
+									className='rounded-lg border border-indigo-100 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300'
+								>
+									{tech}
+								</span>
+							))}
+
+						{!project.techstack && (
+							<span className='text-sm text-gray-400'>Not specified</span>
+						)}
+					</div>
 				</div>
 
-				{/* LINKS */}
-				<div className='mt-4 flex gap-3'>
+				{/* ACTION LINKS */}
+				<div className='mt-auto flex flex-wrap items-center gap-3 border-t border-gray-100 pt-5 dark:border-gray-800'>
 					{project.githublink && (
 						<a
 							href={project.githublink}
 							target='_blank'
-							rel='noreferrer'
-							onClick={e => e.stopPropagation()}
-							className='text-sm px-3 py-1 border rounded-xl hover:bg-gray-100 transition'
+							rel='noopener noreferrer'
+							onClick={event => event.stopPropagation()}
+							aria-label={`View ${project.title} source code on GitHub`}
+							className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-gray-400 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800'
 						>
+							<FaGithub />
 							GitHub
 						</a>
 					)}
@@ -65,16 +124,24 @@ const ProjectCard = ({ project }) => {
 						<a
 							href={project.livelink}
 							target='_blank'
-							rel='noreferrer'
-							onClick={e => e.stopPropagation()}
-							className='text-sm px-3 py-1 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition'
+							rel='noopener noreferrer'
+							onClick={event => event.stopPropagation()}
+							aria-label={`Open ${project.title} live demo`}
+							className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700'
 						>
 							Live Demo
+							<FaExternalLinkAlt className='text-xs' />
 						</a>
+					)}
+
+					{!project.githublink && !project.livelink && (
+						<span className='text-sm font-medium text-indigo-600 dark:text-indigo-400'>
+							View Project Details
+						</span>
 					)}
 				</div>
 			</div>
-		</div>
+		</article>
 	)
 }
 

@@ -1,4 +1,13 @@
 import { useState } from 'react'
+import {
+	FaArrowLeft,
+	FaEnvelope,
+	FaEye,
+	FaEyeSlash,
+	FaKey,
+	FaLock,
+	FaShieldAlt
+} from 'react-icons/fa'
 import { useNavigate } from 'react-router-dom'
 import API from '../api/axios'
 
@@ -11,6 +20,7 @@ const AdminLogin = () => {
 	const [forgotMode, setForgotMode] = useState(false)
 	const [forgotEmail, setForgotEmail] = useState('')
 	const [message, setMessage] = useState('')
+	const [showPassword, setShowPassword] = useState(false)
 
 	const navigate = useNavigate()
 
@@ -84,7 +94,6 @@ const AdminLogin = () => {
 		}
 	}
 
-	// SWITCH TO LOGIN
 	const backToLogin = () => {
 		setForgotMode(false)
 		setError('')
@@ -92,191 +101,229 @@ const AdminLogin = () => {
 		setForgotEmail('')
 	}
 
+	const inputClass =
+		'mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-50 dark:border-gray-700 dark:bg-[#0b1220] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-indigo-400'
+
+	const labelClass = 'text-sm font-semibold text-gray-700 dark:text-gray-300'
+
 	return (
-		<div className='min-h-screen flex items-center justify-center bg-zinc-950 px-4 py-8'>
-			<form
-				onSubmit={forgotMode ? forgotPassword : submit}
-				className='w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-8 shadow-xl backdrop-blur'
-			>
-				{/* HEADER */}
-				<div className='text-center mb-7'>
-					<div className='w-14 h-14 mx-auto mb-4 rounded-2xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center'>
-						{forgotMode ? (
-							<svg
-								xmlns='http://www.w3.org/2000/svg'
-								width='27'
-								height='27'
-								viewBox='0 0 24 24'
-								fill='none'
-								stroke='currentColor'
-								strokeWidth='1.8'
-								strokeLinecap='round'
-								strokeLinejoin='round'
-								className='text-blue-400'
-							>
-								<rect x='3' y='5' width='18' height='14' rx='2' />
-								<path d='m3 7 9 6 9-6' />
-							</svg>
-						) : (
-							<svg
-								xmlns='http://www.w3.org/2000/svg'
-								width='27'
-								height='27'
-								viewBox='0 0 24 24'
-								fill='none'
-								stroke='currentColor'
-								strokeWidth='1.8'
-								strokeLinecap='round'
-								strokeLinejoin='round'
-								className='text-blue-400'
-							>
-								<rect x='3' y='11' width='18' height='11' rx='2' />
-								<path d='M7 11V7a5 5 0 0 1 10 0v4' />
-							</svg>
-						)}
+		<div className='relative flex min-h-screen items-center justify-center overflow-hidden bg-gray-50 px-4 py-12 transition-colors duration-300 dark:bg-[#080d19]'>
+			{/* Background decoration */}
+			<div className='pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl' />
+			<div className='pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl' />
+
+			<div className='relative w-full max-w-md'>
+				{/* Brand */}
+				<div className='mb-8 text-center'>
+					<div className='mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-2xl text-white shadow-xl shadow-indigo-500/20'>
+						<FaShieldAlt />
 					</div>
 
-					<h2 className='text-2xl font-bold text-white'>
-						{forgotMode ? 'Forgot Password?' : 'Admin Login'}
-					</h2>
+					<h1 className='mt-5 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white'>
+						Admin{' '}
+						<span className='text-indigo-600 dark:text-indigo-400'>Portal</span>
+					</h1>
 
-					<p className='text-sm text-gray-400 mt-2'>
-						{forgotMode
-							? 'Enter your registered email to receive a password reset link.'
-							: 'Sign in to access your admin dashboard.'}
+					<p className='mt-2 text-sm text-gray-500 dark:text-gray-400'>
+						Secure access to your portfolio management system
 					</p>
 				</div>
 
-				{/* ERROR MESSAGE */}
-				{error && (
-					<div className='mb-5 p-3 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 text-sm'>
-						{error}
+				{/* Login card */}
+				<form
+					onSubmit={forgotMode ? forgotPassword : submit}
+					className='rounded-3xl border border-gray-200 bg-white p-7 shadow-xl shadow-gray-200/50 transition-colors duration-300 dark:border-gray-800 dark:bg-[#101827] dark:shadow-black/20 sm:p-9'
+				>
+					<div className='mb-7'>
+						<div className='flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-xl text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400'>
+							{forgotMode ? <FaKey /> : <FaLock />}
+						</div>
+
+						<h2 className='mt-5 text-2xl font-bold text-gray-900 dark:text-white'>
+							{forgotMode ? 'Forgot Password?' : 'Welcome Back'}
+						</h2>
+
+						<p className='mt-2 text-sm leading-6 text-gray-500 dark:text-gray-400'>
+							{forgotMode
+								? 'Enter your registered email address to request a password reset link.'
+								: 'Sign in with your administrator credentials to continue.'}
+						</p>
 					</div>
-				)}
 
-				{/* SUCCESS MESSAGE */}
-				{message && (
-					<div className='mb-5 p-3 rounded-lg border border-green-500/30 bg-green-500/10 text-green-400 text-sm'>
-						{message}
-					</div>
-				)}
+					{/* Error */}
+					{error && (
+						<div
+							role='alert'
+							className='mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400'
+						>
+							{error}
+						</div>
+					)}
 
-				{forgotMode ? (
-					<>
-						{/* FORGOT PASSWORD FORM */}
+					{/* Success */}
+					{message && (
+						<div
+							role='status'
+							className='mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400'
+						>
+							{message}
+						</div>
+					)}
 
-						<div className='mb-6'>
-							<label className='text-sm text-gray-300'>
-								Registered Email Address
-							</label>
+					{forgotMode ? (
+						<>
+							{/* Forgot password */}
+							<div>
+								<label className={labelClass}>Registered Email Address</label>
 
-							<input
-								type='email'
-								value={forgotEmail}
-								placeholder='Enter your admin email'
-								onChange={e => {
-									setForgotEmail(e.target.value)
-									setError('')
-									setMessage('')
-								}}
-								autoComplete='email'
-								required
+								<div className='relative'>
+									<FaEnvelope className='absolute left-4 top-1/2 -translate-y-1/2 text-gray-400' />
+
+									<input
+										type='email'
+										value={forgotEmail}
+										placeholder='Enter your admin email'
+										onChange={e => {
+											setForgotEmail(e.target.value)
+											setError('')
+											setMessage('')
+										}}
+										autoComplete='email'
+										required
+										disabled={loading || !!message}
+										className={`${inputClass} pl-11`}
+									/>
+								</div>
+							</div>
+
+							<button
+								type='submit'
 								disabled={loading || !!message}
-								className='w-full mt-2 p-3 rounded-lg bg-white/5 border border-white/10 text-white outline-none focus:border-blue-500 disabled:opacity-50'
-							/>
-						</div>
+								className='mt-6 w-full rounded-xl bg-indigo-600 py-3.5 font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50'
+							>
+								{loading ? 'Sending Reset Link...' : 'Send Reset Link'}
+							</button>
 
-						{/* SEND RESET LINK */}
-						<button
-							type='submit'
-							disabled={loading || !!message}
-							className='w-full py-3 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed transition text-white font-medium'
-						>
-							{loading ? 'Sending Reset Link...' : 'Send Reset Link'}
-						</button>
-
-						{/* BACK TO LOGIN */}
-						<button
-							type='button'
-							onClick={backToLogin}
-							disabled={loading}
-							className='w-full mt-5 py-2 text-sm text-gray-400 hover:text-white transition'
-						>
-							← Back to Login
-						</button>
-					</>
-				) : (
-					<>
-						{/* EMAIL */}
-						<div className='mb-4'>
-							<label className='text-sm text-gray-300'>Email Address</label>
-
-							<input
-								type='email'
-								value={email}
-								placeholder='Enter your email'
-								onChange={e => {
-									setEmail(e.target.value)
-									setError('')
-								}}
-								autoComplete='username'
-								required
-								disabled={loading}
-								className='w-full mt-2 p-3 rounded-lg bg-white/5 border border-white/10 text-white outline-none focus:border-blue-500 disabled:opacity-50'
-							/>
-						</div>
-
-						{/* PASSWORD */}
-						<div className='mb-2'>
-							<label className='text-sm text-gray-300'>Password</label>
-
-							<input
-								type='password'
-								value={password}
-								placeholder='Enter your password'
-								onChange={e => {
-									setPassword(e.target.value)
-									setError('')
-								}}
-								autoComplete='current-password'
-								required
-								disabled={loading}
-								className='w-full mt-2 p-3 rounded-lg bg-white/5 border border-white/10 text-white outline-none focus:border-blue-500 disabled:opacity-50'
-							/>
-						</div>
-
-						{/* FORGOT PASSWORD LINK */}
-						<div className='flex justify-end mb-6'>
 							<button
 								type='button'
-								onClick={() => {
-									setForgotEmail(email)
-									setForgotMode(true)
-									setError('')
-									setMessage('')
-								}}
-								className='text-sm text-blue-400 hover:text-blue-300 transition'
+								onClick={backToLogin}
+								disabled={loading}
+								className='mt-5 flex w-full items-center justify-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400'
 							>
-								Forgot Password?
+								<FaArrowLeft />
+								Back to Login
 							</button>
-						</div>
+						</>
+					) : (
+						<>
+							{/* Email */}
+							<div className='mb-5'>
+								<label className={labelClass}>Email Address</label>
 
-						{/* LOGIN BUTTON */}
-						<button
-							type='submit'
-							disabled={loading}
-							className='w-full py-3 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed transition text-white font-medium'
-						>
-							{loading ? 'Logging in...' : 'Login'}
-						</button>
-					</>
-				)}
+								<div className='relative'>
+									<FaEnvelope className='absolute left-4 top-1/2 -translate-y-1/2 text-gray-400' />
 
-				{/* FOOTER */}
-				<p className='text-xs text-gray-500 text-center mt-7'>
-					Secure Admin Authentication
+									<input
+										type='email'
+										value={email}
+										placeholder='Enter your email'
+										onChange={e => {
+											setEmail(e.target.value)
+											setError('')
+										}}
+										autoComplete='username'
+										required
+										disabled={loading}
+										className={`${inputClass} pl-11`}
+									/>
+								</div>
+							</div>
+
+							{/* Password */}
+							<div>
+								<div className='flex items-center justify-between'>
+									<label className={labelClass}>Password</label>
+
+									<button
+										type='button'
+										onClick={() => {
+											setForgotEmail(email)
+											setForgotMode(true)
+											setError('')
+											setMessage('')
+										}}
+										className='text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300'
+									>
+										Forgot Password?
+									</button>
+								</div>
+
+								<div className='relative'>
+									<FaLock className='absolute left-4 top-1/2 -translate-y-1/2 text-gray-400' />
+
+									<input
+										type={showPassword ? 'text' : 'password'}
+										value={password}
+										placeholder='Enter your password'
+										onChange={e => {
+											setPassword(e.target.value)
+											setError('')
+										}}
+										autoComplete='current-password'
+										required
+										disabled={loading}
+										className={`${inputClass} pl-11 pr-12`}
+									/>
+
+									<button
+										type='button'
+										onClick={() => setShowPassword(!showPassword)}
+										aria-label={
+											showPassword ? 'Hide password' : 'Show password'
+										}
+										className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-indigo-500'
+									>
+										{showPassword ? <FaEyeSlash /> : <FaEye />}
+									</button>
+								</div>
+							</div>
+
+							{/* Login */}
+							<button
+								type='submit'
+								disabled={loading}
+								className='mt-7 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 py-3.5 font-semibold text-white shadow-lg shadow-indigo-500/20 transition duration-300 hover:-translate-y-0.5 hover:from-indigo-700 hover:to-blue-700 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50'
+							>
+								{loading ? 'Logging in...' : 'Sign In to Dashboard'}
+							</button>
+
+							{/* Register */}
+							<div className='mt-7 border-t border-gray-200 pt-6 text-center dark:border-gray-700'>
+								<p className='text-sm text-gray-500 dark:text-gray-400'>
+									Don't have an account?{' '}
+									<button
+										type='button'
+										onClick={() => navigate('/admin-register')}
+										className='font-bold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300'
+									>
+										Register Now
+									</button>
+								</p>
+							</div>
+						</>
+					)}
+
+					{/* Security footer */}
+					<div className='mt-7 flex items-center justify-center gap-2 text-xs text-gray-400 dark:text-gray-500'>
+						<FaShieldAlt className='text-emerald-500' />
+						Secure Admin Authentication
+					</div>
+				</form>
+
+				<p className='mt-6 text-center text-xs text-gray-400 dark:text-gray-600'>
+					© {new Date().getFullYear()} Aryan Jinjariya
 				</p>
-			</form>
+			</div>
 		</div>
 	)
 }

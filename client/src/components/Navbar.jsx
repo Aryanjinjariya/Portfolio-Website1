@@ -1,130 +1,157 @@
-import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { FaArrowRight, FaBars, FaTimes } from 'react-icons/fa'
+import { NavLink, useLocation } from 'react-router-dom'
+
 import a1 from '../assets/a1 (1).jpeg'
 import ThemeToggle from './ThemeToggle'
 
+const navItems = [
+	{ name: 'Home', path: '/', end: true },
+	{ name: 'About', path: '/about' },
+	{ name: 'Skills', path: '/skills' },
+	{ name: 'Projects', path: '/projects' },
+	{ name: 'Education', path: '/education' },
+	{ name: 'Services', path: '/service' }
+]
+
 const Navbar = () => {
 	const [open, setOpen] = useState(false)
+	const location = useLocation()
+
+	useEffect(() => {
+		setOpen(false)
+	}, [location.pathname])
+
+	useEffect(() => {
+		document.body.style.overflow = open ? 'hidden' : ''
+
+		return () => {
+			document.body.style.overflow = ''
+		}
+	}, [open])
 
 	const linkClass = ({ isActive }) =>
-		isActive
-			? 'text-blue-600 font-semibold'
-			: 'text-gray-700 hover:text-blue-600 transition'
+		`relative py-2 text-sm font-medium transition-colors duration-200 ${
+			isActive
+				? 'text-indigo-500'
+				: 'text-slate-600 hover:text-indigo-500 dark:text-slate-300 dark:hover:text-indigo-400'
+		}`
 
 	return (
-		<nav className='sticky top-0 z-50 bg-white/70 backdrop-blur-xl border-b'>
-			<div className='max-w-6xl mx-auto px-4 flex items-center justify-between py-3'>
-				{/* LOGO */}
-				<div className='flex items-center gap-2'>
-					<img
-						src={a1}
-						alt='logo'
-						className='w-10 h-10 rounded-full object-cover border'
-					/>
-					<span className='font-bold text-lg text-gray-800'>Aryan.dev</span>
-				</div>
-
-				{/* DESKTOP LINKS */}
-				<div className='hidden md:flex items-center gap-6'>
-					<ThemeToggle />
-
-					<NavLink to='/' className={linkClass}>
-						Home
-					</NavLink>
-					<NavLink to='/about' className={linkClass}>
-						About
-					</NavLink>
-					<NavLink to='/skills' className={linkClass}>
-						Skills
-					</NavLink>
-					<NavLink to='/projects' className={linkClass}>
-						Projects
-					</NavLink>
-					<NavLink to='/education' className={linkClass}>
-						Education
-					</NavLink>
-					<NavLink to='/service' className={linkClass}>
-						Services
-					</NavLink>
-
-					<NavLink
-						to='/contact'
-						className='bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition'
-					>
-						Contact
-					</NavLink>
-				</div>
-
-				{/* MOBILE BUTTON */}
-				<button
-					onClick={() => setOpen(!open)}
-					className='md:hidden flex flex-col gap-1'
+		<header className='sticky top-0 z-50 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#080d19]/85'>
+			<nav className='mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 lg:px-8'>
+				{/* Logo */}
+				<NavLink
+					to='/'
+					end
+					className='group flex items-center gap-3'
+					aria-label='Aryan Jinjariya home'
 				>
-					<span className='w-6 h-0.5 bg-gray-800'></span>
-					<span className='w-6 h-0.5 bg-gray-800'></span>
-					<span className='w-6 h-0.5 bg-gray-800'></span>
-				</button>
-			</div>
+					<div className='relative'>
+						<img
+							src={a1}
+							alt='Aryan Jinjariya'
+							className='h-10 w-10 rounded-xl border border-slate-200 object-cover shadow-sm dark:border-white/15'
+						/>
+						<span className='absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#080d19]' />
+					</div>
 
-			{/* MOBILE MENU */}
-			{open && (
-				<div className='md:hidden bg-white border-t px-4 py-4 flex flex-col gap-3'>
+					<div className='leading-tight'>
+						<p className='text-base font-bold tracking-tight text-slate-900 dark:text-white'>
+							Aryan<span className='text-indigo-500'>.dev</span>
+						</p>
+						<p className='mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400'>
+							Developer Portfolio
+						</p>
+					</div>
+				</NavLink>
+
+				{/* Desktop navigation */}
+				<div className='hidden items-center gap-7 lg:flex'>
+					{navItems.map(item => (
+						<NavLink
+							key={item.path}
+							to={item.path}
+							end={item.end}
+							className={linkClass}
+						>
+							{({ isActive }) => (
+								<>
+									{item.name}
+									{isActive && (
+										<span className='absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-indigo-500' />
+									)}
+								</>
+							)}
+						</NavLink>
+					))}
+				</div>
+
+				{/* Desktop actions */}
+				<div className='hidden items-center gap-4 lg:flex'>
 					<ThemeToggle />
 
-					<NavLink onClick={() => setOpen(false)} to='/' className={linkClass}>
-						Home
-					</NavLink>
-
 					<NavLink
-						onClick={() => setOpen(false)}
-						to='/about'
-						className={linkClass}
-					>
-						About
-					</NavLink>
-
-					<NavLink
-						onClick={() => setOpen(false)}
-						to='/skills'
-						className={linkClass}
-					>
-						Skills
-					</NavLink>
-
-					<NavLink
-						onClick={() => setOpen(false)}
-						to='/projects'
-						className={linkClass}
-					>
-						Projects
-					</NavLink>
-
-					<NavLink
-						onClick={() => setOpen(false)}
-						to='/education'
-						className={linkClass}
-					>
-						Education
-					</NavLink>
-
-					<NavLink
-						onClick={() => setOpen(false)}
-						to='/service'
-						className={linkClass}
-					>
-						Services
-					</NavLink>
-
-					<NavLink
-						onClick={() => setOpen(false)}
 						to='/contact'
-						className='bg-blue-600 text-white text-center px-4 py-2 rounded-xl'
+						className='group inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-indigo-600/30'
 					>
-						Contact
+						Let's Talk
+						<FaArrowRight className='text-xs transition-transform duration-300 group-hover:translate-x-1' />
 					</NavLink>
+				</div>
+
+				{/* Mobile actions */}
+				<div className='flex items-center gap-3 lg:hidden'>
+					<ThemeToggle />
+
+					<button
+						type='button'
+						onClick={() => setOpen(previous => !previous)}
+						className='flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition hover:border-indigo-500 hover:text-indigo-500 dark:border-white/10 dark:text-white'
+						aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+						aria-expanded={open}
+					>
+						{open ? <FaTimes size={17} /> : <FaBars size={17} />}
+					</button>
+				</div>
+			</nav>
+
+			{/* Mobile navigation */}
+			{open && (
+				<div className='absolute left-0 top-full w-full border-b border-slate-200 bg-white px-5 pb-6 pt-3 shadow-xl dark:border-white/10 dark:bg-[#0b1220] lg:hidden'>
+					<div className='mx-auto flex max-w-7xl flex-col'>
+						{navItems.map((item, index) => (
+							<NavLink
+								key={item.path}
+								to={item.path}
+								end={item.end}
+								className={({ isActive }) =>
+									`border-b border-slate-100 py-3.5 text-sm font-medium transition dark:border-white/5 ${
+										isActive
+											? 'text-indigo-500'
+											: 'text-slate-700 hover:text-indigo-500 dark:text-slate-300'
+									}`
+								}
+								onClick={() => setOpen(false)}
+							>
+								<span className='mr-3 text-xs text-slate-400'>
+									0{index + 1}
+								</span>
+								{item.name}
+							</NavLink>
+						))}
+
+						<NavLink
+							to='/contact'
+							onClick={() => setOpen(false)}
+							className='mt-5 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700'
+						>
+							Let's Talk <FaArrowRight size={12} />
+						</NavLink>
+					</div>
 				</div>
 			)}
-		</nav>
+		</header>
 	)
 }
 

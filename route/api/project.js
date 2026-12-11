@@ -73,32 +73,57 @@ router.get('/', async (req, res) => {
 		res.status(500).send('Server Error')
 	}
 })
-router.put('/edit/:id', auth, async (req, res) => {
+// ===========================
+// UPDATE PROJECT (ADMIN)
+// ===========================
+router.put('/edit/:id', auth, upload.single('image'), async (req, res) => {
 	try {
-		const { title, description, category, image, githublink, livelink } =
-			req.body
-
 		const project = await Project.findById(req.params.id)
 
 		if (!project) {
 			return res.status(404).json({ msg: 'Project not found' })
 		}
 
-		// Update fields only if provided
+		const {
+			title,
+			description,
+			category,
+			techStack,
+			techstack,
+			githubLink,
+			githublink,
+			liveLink,
+			livelink
+		} = req.body
+
 		project.title = title ?? project.title
 		project.description = description ?? project.description
 		project.category = category ?? project.category
-		project.techstack = techstack ?? project.techstack
-		project.image = image ?? project.image
-		project.githublink = githublink ?? project.githublink
-		project.livelink = livelink ?? project.livelink
+
+		project.techstack = techStack ?? techstack ?? project.techstack
+		project.githublink = githubLink ?? githublink ?? project.githublink
+		project.livelink = liveLink ?? livelink ?? project.livelink
+
+		// Update image only when a replacement is uploaded
+		if (req.file) {
+			project.image = `/upload/${req.file.filename}`
+		}
 
 		await project.save()
 
-		res.json({ msg: 'Project updated successfully', project })
+		return res.status(200).json({
+			success: true,
+			msg: 'Project updated successfully',
+			project
+		})
 	} catch (err) {
-		console.log(err)
-		res.status(500).send('Server Error')
+		console.error('UPDATE PROJECT ERROR:', err)
+
+		return res.status(500).json({
+			success: false,
+			msg: 'Unable to update project',
+			error: err.message
+		})
 	}
 })
 // ===========================
