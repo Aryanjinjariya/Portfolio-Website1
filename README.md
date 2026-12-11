@@ -4,9 +4,9 @@ A modern, responsive, full-stack personal portfolio website built using React.js
 
 ## 🚀 Live Demo
 
-- **Frontend:** https://portfolio-website1-zeta-eight.vercel.app
+- **Frontend:** https://portfolio1-tau-green.vercel.app
 - **Backend:** https://portfolio-website1-ejud.onrender.com
-- **GitHub:** https://github.com/Aryanjinjariya/Portfolio-Website1
+- **GitHub:** https://portfolio-website1-ejud.onrender.com
 
 ## ✨ Features
 
