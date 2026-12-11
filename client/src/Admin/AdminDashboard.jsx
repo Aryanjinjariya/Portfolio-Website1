@@ -13,7 +13,7 @@ import {
 	ShieldCheck,
 	Wrench
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import API from '../api/axios'
 
@@ -22,10 +22,79 @@ const AdminDashboard = () => {
 
 	const [projects, setProjects] = useState([])
 	const [messages, setMessages] = useState([])
+	const [skills, setSkills] = useState([])
+	const [services, setServices] = useState([])
+	const [education, setEducation] = useState([])
+
 	const [loading, setLoading] = useState(true)
+	const [refreshing, setRefreshing] = useState(false)
 	const [error, setError] = useState('')
 
 	const token = localStorage.getItem('token')
+
+	const fetchData = useCallback(
+		async (showLoader = true) => {
+			if (showLoader) setLoading(true)
+			else setRefreshing(true)
+
+			setError('')
+
+			try {
+				const results = await Promise.allSettled([
+					API.get('/project'),
+					API.get('/contact', {
+						headers: { 'x-auth-token': token }
+					}),
+					API.get('/skills'),
+					API.get('/service'),
+					API.get('/education')
+				])
+
+				const getArray = result => {
+					if (result.status !== 'fulfilled') {
+						console.error('Dashboard API error:', result.reason)
+						return []
+					}
+
+					const data = result.value.data
+
+					if (Array.isArray(data)) return data
+
+					return (
+						data?.projects ||
+						data?.messages ||
+						data?.skills ||
+						data?.services ||
+						data?.education ||
+						[]
+					)
+				}
+
+				setProjects(getArray(results[0]))
+				setMessages(getArray(results[1]))
+				setSkills(getArray(results[2]))
+				setServices(getArray(results[3]))
+				setEducation(getArray(results[4]))
+
+				if (results.every(result => result.status === 'rejected')) {
+					setError(
+						'Unable to load dashboard data. Check your backend connection.'
+					)
+				} else if (results.some(result => result.status === 'rejected')) {
+					setError(
+						'Some dashboard information could not be loaded. Please check the backend and browser console.'
+					)
+				}
+			} catch (err) {
+				console.error('Dashboard error:', err)
+				setError('Unable to load dashboard information.')
+			} finally {
+				setLoading(false)
+				setRefreshing(false)
+			}
+		},
+		[token]
+	)
 
 	useEffect(() => {
 		if (!token) {
@@ -34,54 +103,8 @@ const AdminDashboard = () => {
 		}
 
 		fetchData()
-	}, [])
+	}, [token, navigate, fetchData])
 
-	const fetchData = async () => {
-		setLoading(true)
-		setError('')
-
-		try {
-			// Fetch both APIs independently.
-			const [projectResult, messageResult] = await Promise.allSettled([
-				API.get('/project'),
-				API.get('/contact', {
-					headers: { 'x-auth-token': token }
-				})
-			])
-
-			// Projects
-			if (projectResult.status === 'fulfilled') {
-				const data = projectResult.value.data
-
-				setProjects(Array.isArray(data) ? data : data?.projects || [])
-			} else {
-				console.error('Projects API error:', projectResult.reason)
-				setProjects([])
-			}
-
-			// Contact messages
-			if (messageResult.status === 'fulfilled') {
-				const data = messageResult.value.data
-
-				const messageList = Array.isArray(data) ? data : data?.messages || []
-
-				setMessages(messageList)
-			} else {
-				console.error('Messages API error:', messageResult.reason)
-				setMessages([])
-				setError(
-					messageResult.reason?.response?.data?.msg ||
-						messageResult.reason?.response?.data?.message ||
-						'Unable to load contact messages. Please check your login or API.'
-				)
-			}
-		} catch (err) {
-			console.error('Dashboard error:', err)
-			setError('Unable to load dashboard information.')
-		} finally {
-			setLoading(false)
-		}
-	}
 	const logout = () => {
 		localStorage.removeItem('token')
 		localStorage.removeItem('admin')
@@ -121,12 +144,14 @@ const AdminDashboard = () => {
 			path: '/admin-education'
 		}
 	]
+
 	const isReplied = message =>
 		message.status?.toLowerCase() === 'replied' || message.replied === true
 
 	const pendingMessages = messages.filter(message => !isReplied(message)).length
 
 	const repliedMessages = messages.filter(message => isReplied(message)).length
+
 	const stats = [
 		{
 			title: 'Total Projects',
@@ -134,23 +159,91 @@ const AdminDashboard = () => {
 			description: 'Projects in your portfolio',
 			icon: BriefcaseBusiness,
 			iconStyle: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-			accent: 'from-indigo-500 to-blue-500'
+			accent: 'from-indigo-500 to-blue-500',
+			path: '/admin-project'
 		},
 		{
 			title: 'Total Messages',
 			value: messages.length,
-			description: 'Messages received',
+			description: `${pendingMessages} pending · ${repliedMessages} replied`,
 			icon: Mail,
 			iconStyle: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-			accent: 'from-cyan-500 to-blue-500'
+			accent: 'from-cyan-500 to-blue-500',
+			path: '/admin-messages'
+		},
+		{
+			title: 'Total Skills',
+			value: skills.length,
+			description: 'Technical skills added',
+			icon: Code2,
+			iconStyle: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+			accent: 'from-violet-500 to-purple-500',
+			path: '/admin-skills'
+		},
+		{
+			title: 'Total Services',
+			value: services.length,
+			description: 'Services offered',
+			icon: Wrench,
+			iconStyle: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+			accent: 'from-amber-500 to-orange-500',
+			path: '/admin-services'
+		},
+		{
+			title: 'Education Records',
+			value: education.length,
+			description: 'Academic qualifications',
+			icon: GraduationCap,
+			iconStyle: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+			accent: 'from-emerald-500 to-teal-500',
+			path: '/admin-education'
+		}
+	]
+
+	const managementSections = [
+		{
+			title: 'Technical Skills',
+			description: 'Manage your technologies and expertise.',
+			items: skills,
+			icon: Code2,
+			path: '/admin-skills',
+			name: item => item.name,
+			detail: item => item.category,
+			empty: 'No skills added yet.',
+			button: 'Manage Skills',
+			accent: 'text-violet-600 bg-violet-500/10 dark:text-violet-400'
+		},
+		{
+			title: 'Services',
+			description: 'Manage the services you offer.',
+			items: services,
+			icon: Wrench,
+			path: '/admin-services',
+			name: item => item.title,
+			detail: item => item.desc,
+			empty: 'No services added yet.',
+			button: 'Manage Services',
+			accent: 'text-amber-600 bg-amber-500/10 dark:text-amber-400'
+		},
+		{
+			title: 'Education',
+			description: 'Manage your academic qualifications.',
+			items: education,
+			icon: GraduationCap,
+			path: '/admin-education',
+			name: item => item.degree,
+			detail: item => item.institution,
+			empty: 'No education records added yet.',
+			button: 'Manage Education',
+			accent: 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-400'
 		}
 	]
 
 	if (loading) {
 		return (
-			<div className='min-h-screen flex items-center justify-center bg-slate-50 text-slate-700 dark:bg-[#080d19] dark:text-white'>
+			<div className='flex min-h-screen items-center justify-center bg-slate-50 text-slate-700 dark:bg-[#080d19] dark:text-white'>
 				<div className='flex flex-col items-center gap-4'>
-					<div className='h-12 w-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin' />
+					<div className='h-12 w-12 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600' />
 					<p className='font-medium'>Loading dashboard...</p>
 				</div>
 			</div>
@@ -158,10 +251,10 @@ const AdminDashboard = () => {
 	}
 
 	return (
-		<div className='min-h-screen bg-slate-50 text-slate-900 dark:bg-[#080d19] dark:text-slate-100 transition-colors duration-300'>
+		<div className='min-h-screen bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-[#080d19] dark:text-slate-100'>
 			<div className='flex min-h-screen'>
 				{/* SIDEBAR */}
-				<aside className='hidden md:flex w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0d1423]'>
+				<aside className='hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0d1423] md:flex'>
 					<div>
 						<div className='mb-10 flex items-center gap-3'>
 							<div className='flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-indigo-500/20'>
@@ -240,16 +333,20 @@ const AdminDashboard = () => {
 								Dashboard Overview
 							</h1>
 							<p className='mt-2 text-sm text-slate-500 dark:text-slate-400'>
-								Manage your portfolio projects and contact messages.
+								Manage projects, messages, skills, services and education.
 							</p>
 						</div>
 
 						<button
-							onClick={fetchData}
-							className='inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-500 dark:hover:text-indigo-400'
+							onClick={() => fetchData(false)}
+							disabled={refreshing}
+							className='inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-500 dark:hover:text-indigo-400'
 						>
-							<RefreshCw size={16} />
-							Refresh Data
+							<RefreshCw
+								size={16}
+								className={refreshing ? 'animate-spin' : ''}
+							/>
+							{refreshing ? 'Refreshing...' : 'Refresh Data'}
 						</button>
 					</header>
 
@@ -277,23 +374,27 @@ const AdminDashboard = () => {
 
 					{/* ERROR */}
 					{error && (
-						<div className='mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300 sm:flex-row sm:items-center sm:justify-between'>
+						<div className='mb-6 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 sm:flex-row sm:items-center sm:justify-between'>
 							<p>{error}</p>
-							<button onClick={fetchData} className='font-semibold underline'>
+							<button
+								onClick={() => fetchData(false)}
+								className='font-semibold underline'
+							>
 								Try again
 							</button>
 						</div>
 					)}
 
 					{/* STATISTICS */}
-					<div className='mb-9 grid gap-5 sm:grid-cols-2'>
+					<div className='mb-9 grid gap-5 sm:grid-cols-2 xl:grid-cols-3'>
 						{stats.map(stat => {
 							const Icon = stat.icon
 
 							return (
-								<div
+								<button
 									key={stat.title}
-									className='group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-[#101827]'
+									onClick={() => navigate(stat.path)}
+									className='group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-[#101827]'
 								>
 									<div
 										className={`absolute right-0 top-0 h-1 w-full bg-gradient-to-r ${stat.accent}`}
@@ -318,12 +419,16 @@ const AdminDashboard = () => {
 											<Icon size={23} />
 										</div>
 									</div>
-								</div>
+									<ArrowUpRight
+										className='absolute bottom-5 right-5 text-slate-300 transition group-hover:text-indigo-500'
+										size={17}
+									/>
+								</button>
 							)
 						})}
 					</div>
 
-					{/* RECENT CONTENT */}
+					{/* RECENT PROJECTS AND MESSAGES */}
 					<div className='grid gap-6 xl:grid-cols-2'>
 						{/* PROJECTS */}
 						<section className='overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#101827]'>
@@ -337,7 +442,7 @@ const AdminDashboard = () => {
 
 								<button
 									onClick={() => navigate('/admin-project')}
-									className='flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400'
+									className='flex items-center gap-1 text-sm font-semibold text-indigo-600 dark:text-indigo-400'
 								>
 									View all <ArrowUpRight size={16} />
 								</button>
@@ -358,9 +463,9 @@ const AdminDashboard = () => {
 										</p>
 									</div>
 								) : (
-									projects.slice(0, 5).map(project => (
+									projects.slice(0, 5).map((project, index) => (
 										<button
-											key={project._id}
+											key={project._id || index}
 											onClick={() => navigate('/admin-project')}
 											className='flex w-full items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5'
 										>
@@ -393,9 +498,8 @@ const AdminDashboard = () => {
 								</div>
 
 								<button
-									type='button'
 									onClick={() => navigate('/admin-messages')}
-									className='flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400'
+									className='flex items-center gap-1 text-sm font-semibold text-indigo-600 dark:text-indigo-400'
 								>
 									View all <ArrowUpRight size={16} />
 								</button>
@@ -422,10 +526,10 @@ const AdminDashboard = () => {
 												new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
 										)
 										.slice(0, 5)
-										.map(message => (
+										.map((message, index) => (
 											<button
 												type='button'
-												key={message._id}
+												key={message._id || index}
 												onClick={() => navigate(`/view-message/${message._id}`)}
 												className='w-full rounded-xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5'
 											>
@@ -442,16 +546,12 @@ const AdminDashboard = () => {
 
 															<span
 																className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-																	message.status === 'Replied' ||
-																	message.replied === true
+																	isReplied(message)
 																		? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
 																		: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
 																}`}
 															>
-																{message.status === 'Replied' ||
-																message.replied === true
-																	? 'Replied'
-																	: 'Pending'}
+																{isReplied(message) ? 'Replied' : 'Pending'}
 															</span>
 														</div>
 
@@ -484,6 +584,74 @@ const AdminDashboard = () => {
 								)}
 							</div>
 						</section>
+					</div>
+
+					{/* SKILLS, SERVICES AND EDUCATION */}
+					<div className='mt-7 grid gap-6 xl:grid-cols-3'>
+						{managementSections.map(section => {
+							const Icon = section.icon
+
+							return (
+								<section
+									key={section.title}
+									className='overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#101827]'
+								>
+									<div className='flex items-center justify-between border-b border-slate-200 p-5 dark:border-slate-800'>
+										<div>
+											<h2 className='text-lg font-bold'>{section.title}</h2>
+											<p className='mt-1 text-xs text-slate-500 dark:text-slate-400'>
+												{section.description}
+											</p>
+										</div>
+										<div
+											className={`flex h-10 w-10 items-center justify-center rounded-xl ${section.accent}`}
+										>
+											<Icon size={20} />
+										</div>
+									</div>
+
+									<div className='space-y-3 p-5'>
+										{section.items.length === 0 ? (
+											<div className='py-8 text-center'>
+												<Icon
+													className='mx-auto mb-3 text-slate-400'
+													size={32}
+												/>
+												<p className='text-sm font-medium text-slate-600 dark:text-slate-300'>
+													{section.empty}
+												</p>
+											</div>
+										) : (
+											section.items
+												.slice(-5)
+												.reverse()
+												.map((item, index) => (
+													<div
+														key={item._id || index}
+														className='rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60'
+													>
+														<p className='text-sm font-semibold'>
+															{section.name(item) || 'Untitled'}
+														</p>
+														<p className='mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400'>
+															{section.detail(item) || 'No additional details'}
+														</p>
+													</div>
+												))
+										)}
+									</div>
+
+									<div className='border-t border-slate-200 p-4 dark:border-slate-800'>
+										<button
+											onClick={() => navigate(section.path)}
+											className='w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700'
+										>
+											{section.button}
+										</button>
+									</div>
+								</section>
+							)
+						})}
 					</div>
 
 					{/* FOOTER */}
