@@ -4,11 +4,14 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import AddProject from './Admin/AddProject'
 import AdminDashboard from './Admin/AdminDashboard'
 import AdminEditProject from './Admin/AdminEditProject'
+import AdminEducation from './Admin/AdminEducation'
 import AdminLogin from './Admin/AdminLogin'
 import AdminMessages from './Admin/AdminMessage'
 import AdminProject from './Admin/AdminProject'
 import AdminRegister from './Admin/AdminRegister'
 import AdminReplyMessage from './Admin/AdminReplyMessage'
+import AdminServices from './Admin/AdminService'
+import AdminSkills from './Admin/AdminSkills'
 import AdminViewMessage from './Admin/AdminViewMessage'
 import AdminViewProject from './Admin/AdminViewProject'
 
@@ -127,6 +130,32 @@ const App = () => {
 						element={
 							<ProtectedRoute>
 								<AdminReplyMessage />
+							</ProtectedRoute>
+						}
+					/>
+					<Route
+						path='/admin-skills'
+						element={
+							<ProtectedRoute>
+								<AdminSkills />
+							</ProtectedRoute>
+						}
+					/>
+
+					<Route
+						path='/admin-services'
+						element={
+							<ProtectedRoute>
+								<AdminServices />
+							</ProtectedRoute>
+						}
+					/>
+
+					<Route
+						path='/admin-education'
+						element={
+							<ProtectedRoute>
+								<AdminEducation />
 							</ProtectedRoute>
 						}
 					/>

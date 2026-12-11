@@ -2,13 +2,16 @@ import {
 	ArrowUpRight,
 	BriefcaseBusiness,
 	Clock3,
+	Code2,
 	FolderKanban,
+	GraduationCap,
 	LayoutDashboard,
 	LogOut,
 	Mail,
 	MessageSquare,
 	RefreshCw,
-	ShieldCheck
+	ShieldCheck,
+	Wrench
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -101,10 +104,25 @@ const AdminDashboard = () => {
 			label: 'Messages',
 			icon: MessageSquare,
 			path: '/admin-messages'
+		},
+		{
+			label: 'Skills',
+			icon: Code2,
+			path: '/admin-skills'
+		},
+		{
+			label: 'Services',
+			icon: Wrench,
+			path: '/admin-services'
+		},
+		{
+			label: 'Education',
+			icon: GraduationCap,
+			path: '/admin-education'
 		}
 	]
 	const isReplied = message =>
-		message.status === 'Replied' || message.replied === true
+		message.status?.toLowerCase() === 'replied' || message.replied === true
 
 	const pendingMessages = messages.filter(message => !isReplied(message)).length
 
