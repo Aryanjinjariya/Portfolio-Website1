@@ -26,6 +26,7 @@ const AdminDashboard = () => {
 	const [skills, setSkills] = useState([])
 	const [services, setServices] = useState([])
 	const [education, setEducation] = useState([])
+	const [about, setAbout] = useState(null)
 
 	const [loading, setLoading] = useState(true)
 	const [refreshing, setRefreshing] = useState(false)
@@ -49,6 +50,7 @@ const AdminDashboard = () => {
 					API.get('/skills'),
 					API.get('/service'),
 					API.get('/education')
+					API.get('/about')
 				])
 
 				const getArray = result => {
@@ -76,6 +78,13 @@ const AdminDashboard = () => {
 				setSkills(getArray(results[2]))
 				setServices(getArray(results[3]))
 				setEducation(getArray(results[4]))
+				if (results[5].status === 'fulfilled') {
+	const aboutData = results[5].value.data
+	setAbout(aboutData?.about || aboutData || null)
+} else {
+	console.error('About API error:', results[5].reason)
+	setAbout(null)
+}
 
 				if (results.every(result => result.status === 'rejected')) {
 					setError(
@@ -203,7 +212,16 @@ const AdminDashboard = () => {
 			iconStyle: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
 			accent: 'from-emerald-500 to-teal-500',
 			path: '/admin-education'
-		}
+		},
+		{
+	title: 'About Content',
+	value: about ? 'Active' : 'Not Set',
+	description: 'Manage your portfolio introduction',
+	icon: UserRound,
+	iconStyle: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
+	accent: 'from-pink-500 to-rose-500',
+	path: '/admin-about'
+},
 	]
 
 	const managementSections = [
@@ -242,7 +260,19 @@ const AdminDashboard = () => {
 			empty: 'No education records added yet.',
 			button: 'Manage Education',
 			accent: 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-400'
-		}
+		},
+		{
+	title: 'About Management',
+	description: 'Manage your portfolio introduction and personal information.',
+	items: about ? [about] : [],
+	icon: UserRound,
+	path: '/admin-about',
+	name: item => item.title || 'About Me',
+	detail: item => item.subtitle || 'Manage About content',
+	empty: 'About content is not configured.',
+	button: 'Manage About',
+	accent: 'text-pink-600 bg-pink-500/10 dark:text-pink-400'
+}
 	]
 
 	if (loading) {
@@ -593,7 +623,7 @@ const AdminDashboard = () => {
 					</div>
 
 					{/* SKILLS, SERVICES AND EDUCATION */}
-					<div className='mt-7 grid gap-6 xl:grid-cols-3'>
+					<div className='mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3'>
 						{managementSections.map(section => {
 							const Icon = section.icon
 
