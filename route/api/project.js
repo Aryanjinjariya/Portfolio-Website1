@@ -3,26 +3,41 @@ const Project = require('../../models/Project')
 const multer = require('multer')
 const auth = require('../../middleware/auth')
 const mongoose = require('mongoose')
+const path = require('path')
+const fs = require('fs')
 
 const router = express.Router()
 
-// ===========================
-// IMAGE UPLOAD CONFIG
-// ===========================
+// Use the same upload folder as server.js
+const uploadPath = path.join(__dirname, '../../upload')
+
+fs.mkdirSync(uploadPath, { recursive: true })
+
+// Image upload configuration
 const storage = multer.diskStorage({
 	destination: (req, file, cb) => {
-		cb(null, 'upload/')
+		cb(null, uploadPath)
 	},
 	filename: (req, file, cb) => {
-		cb(null, Date.now() + '-' + file.originalname)
+		const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')
+		cb(null, `${Date.now()}-${safeName}`)
 	}
 })
 
-const upload = multer({ storage })
+const upload = multer({
+	storage,
+	limits: {
+		fileSize: 5 * 1024 * 1024
+	},
+	fileFilter: (req, file, cb) => {
+		if (file.mimetype.startsWith('image/')) {
+			return cb(null, true)
+		}
+		cb(new Error('Only image files are allowed'))
+	}
+})
 
-// ===========================
-// ADD PROJECT (ADMIN)
-// ===========================
+// ADD PROJECT
 router.post('/', auth, upload.single('image'), async (req, res) => {
 	try {
 		if (!req.file) {
@@ -58,13 +73,10 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
 	}
 })
 
-// ===========================
-// GET ALL PROJECTS (PUBLIC)
-// ===========================
+// GET ALL PROJECTS
 router.get('/', async (req, res) => {
 	try {
 		const projects = await Project.find().sort({ createdAt: -1 })
-
 		return res.status(200).json(projects)
 	} catch (err) {
 		console.error('GET PROJECTS ERROR:', err)
@@ -76,11 +88,16 @@ router.get('/', async (req, res) => {
 	}
 })
 
-// ===========================
-// GET SINGLE PROJECT (PUBLIC)
-// ===========================
+// GET SINGLE PROJECT
 router.get('/view/:id', async (req, res) => {
 	try {
+		if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+			return res.status(400).json({
+				success: false,
+				msg: 'Invalid project ID'
+			})
+		}
+
 		const project = await Project.findById(req.params.id)
 
 		if (!project) {
@@ -90,18 +107,18 @@ router.get('/view/:id', async (req, res) => {
 			})
 		}
 
-		res.json(project)
+		return res.status(200).json(project)
 	} catch (err) {
-		console.error(err)
-		res.status(500).json({
+		console.error('GET SINGLE PROJECT ERROR:', err)
+
+		return res.status(500).json({
 			success: false,
 			msg: 'Server error'
 		})
 	}
 })
-// ===========================
-// UPDATE PROJECT (ADMIN)
-// ===========================
+
+// UPDATE PROJECT
 router.put('/edit/:id', auth, upload.single('image'), async (req, res) => {
 	try {
 		const project = await Project.findById(req.params.id)
@@ -153,9 +170,7 @@ router.put('/edit/:id', auth, upload.single('image'), async (req, res) => {
 	}
 })
 
-// ===========================
-// DELETE PROJECT (ADMIN)
-// ===========================
+// DELETE PROJECT
 router.delete('/:id', auth, async (req, res) => {
 	try {
 		if (!mongoose.Types.ObjectId.isValid(req.params.id)) {

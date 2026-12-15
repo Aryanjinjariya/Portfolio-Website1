@@ -7,23 +7,22 @@ require('dotenv').config()
 
 const app = express()
 
-// Connect Database
+// Database
 connectDB()
 
-// Create upload folder if not exists
+// Shared upload directory
 const uploadPath = path.join(__dirname, 'upload')
 
-if (!fs.existsSync(uploadPath)) {
-	fs.mkdirSync(uploadPath, { recursive: true })
-}
+fs.mkdirSync(uploadPath, { recursive: true })
 
-// Allowed Frontend Origins
+// Allowed frontend origins
 const allowedOrigins = [
+	'https://portfolio-website1-zeta-eight.vercel.app',
 	'https://portfolio1-tau-green.vercel.app',
 	'http://localhost:5173'
 ]
 
-// CORS Configuration
+// CORS
 app.use(
 	cors({
 		origin: (origin, callback) => {
@@ -40,11 +39,11 @@ app.use(
 	})
 )
 
-// Body Parser
+// Body parsers
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
-// Static Upload Folder
+// Serve uploaded images
 app.use('/upload', express.static(uploadPath))
 
 // Routes
@@ -58,12 +57,12 @@ app.use('/api/education', require('./route/api/education'))
 app.use('/api/stats-admin', require('./route/api/stats-admin'))
 app.use('/api/password-admin', require('./route/api/password-admin'))
 
-// Test Route
+// Test route
 app.get('/', (req, res) => {
 	res.send('API is running...')
 })
 
-// Start Server
+// Start server
 const PORT = process.env.PORT || 3001
 
 app.listen(PORT, () => {

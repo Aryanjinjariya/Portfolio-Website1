@@ -1,20 +1,29 @@
 import { FaArrowRight, FaExternalLinkAlt, FaGithub } from 'react-icons/fa'
 import { useNavigate } from 'react-router-dom'
 
+const BASE_URL = 'https://portfolio-website1-ejud.onrender.com'
+
+const FALLBACK_IMAGE =
+	'https://dummyimage.com/1280x720/151b2b/ffffff&text=Project+Preview'
+
 const ProjectCard = ({ project }) => {
 	const navigate = useNavigate()
-
-	const BASE_URL = 'https://portfolio-website1-ejud.onrender.com'
 
 	const imageUrl = project.image
 		? project.image.startsWith('http')
 			? project.image
-			: `${BASE_URL}${project.image.startsWith('/') ? '' : '/'}${project.image}`
-		: 'https://dummyimage.com/800x500/151b2b/ffffff&text=Project+Preview'
+			: `${BASE_URL}/${project.image.replace(/^\/+/, '')}`
+		: FALLBACK_IMAGE
 
 	const description =
 		project.description ||
 		'Explore this project to learn more about its features and implementation.'
+
+	const technologies = (project.techstack || '')
+		.split(',')
+		.map(tech => tech.trim())
+		.filter(Boolean)
+		.slice(0, 5)
 
 	const handleCardClick = () => {
 		navigate(`/project/${project._id}`)
@@ -37,24 +46,23 @@ const ProjectCard = ({ project }) => {
 			className='group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-800 dark:bg-[#101827] dark:hover:border-indigo-500/50'
 		>
 			{/* PROJECT IMAGE */}
-			<div className='relative aspect-[16/10] overflow-hidden bg-gray-100 dark:bg-gray-800'>
+			<div className='relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800'>
 				<img
 					src={imageUrl}
-					alt={`${project.title} project preview`}
+					alt={`${project.title || 'Project'} project preview`}
 					loading='lazy'
-					className='h-full w-full object-cover transition-transform duration-700 group-hover:scale-110'
+					className='absolute inset-0 h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]'
 					onError={event => {
 						event.currentTarget.onerror = null
-						event.currentTarget.src =
-							'https://dummyimage.com/800x500/151b2b/ffffff&text=Project+Preview'
+						event.currentTarget.src = FALLBACK_IMAGE
 					}}
 				/>
 
-				<div className='absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-80' />
+				<div className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent' />
 
 				{project.category && (
 					<div className='absolute left-4 top-4'>
-						<span className='rounded-full border border-white/20 bg-black/50 px-3 py-1.5 text-xs font-semibold text-white shadow backdrop-blur-md'>
+						<span className='rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white shadow backdrop-blur-md'>
 							{project.category}
 						</span>
 					</div>
@@ -77,28 +85,23 @@ const ProjectCard = ({ project }) => {
 						: description}
 				</p>
 
-				{/* TECHNOLOGY STACK */}
+				{/* TECHNOLOGIES */}
 				<div className='mt-4'>
 					<p className='mb-2 text-xs font-bold uppercase tracking-wider text-gray-400'>
 						Technologies
 					</p>
 
 					<div className='flex flex-wrap gap-2'>
-						{(project.techstack || '')
-							.split(',')
-							.map(tech => tech.trim())
-							.filter(Boolean)
-							.slice(0, 5)
-							.map((tech, index) => (
+						{technologies.length > 0 ? (
+							technologies.map((tech, index) => (
 								<span
 									key={`${tech}-${index}`}
 									className='rounded-lg border border-indigo-100 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300'
 								>
 									{tech}
 								</span>
-							))}
-
-						{!project.techstack && (
+							))
+						) : (
 							<span className='text-sm text-gray-400'>Not specified</span>
 						)}
 					</div>
