@@ -79,18 +79,9 @@ router.get('/', async (req, res) => {
 // ===========================
 // GET SINGLE PROJECT (PUBLIC)
 // ===========================
-router.get('/:id', async (req, res) => {
+router.get('/view/:id', async (req, res) => {
 	try {
-		const { id } = req.params
-
-		if (!mongoose.Types.ObjectId.isValid(id)) {
-			return res.status(400).json({
-				success: false,
-				msg: 'Invalid project ID'
-			})
-		}
-
-		const project = await Project.findById(id)
+		const project = await Project.findById(req.params.id)
 
 		if (!project) {
 			return res.status(404).json({
@@ -99,20 +90,15 @@ router.get('/:id', async (req, res) => {
 			})
 		}
 
-		return res.status(200).json({
-			success: true,
-			project
-		})
+		res.json(project)
 	} catch (err) {
-		console.error('GET SINGLE PROJECT ERROR:', err)
-
-		return res.status(500).json({
+		console.error(err)
+		res.status(500).json({
 			success: false,
-			msg: 'Unable to fetch project'
+			msg: 'Server error'
 		})
 	}
 })
-
 // ===========================
 // UPDATE PROJECT (ADMIN)
 // ===========================

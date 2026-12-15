@@ -25,8 +25,9 @@ const ProjectDetails = () => {
 			try {
 				setLoading(true)
 				setError('')
-				const res = await API.get(`/project/${id}`)
-				setProject(res.data.project || res.data)
+
+				const res = await API.get(`/project/view/${id}`)
+				setProject(res.data?.project || res.data)
 			} catch (err) {
 				console.error('Error fetching project:', err)
 				setError(
