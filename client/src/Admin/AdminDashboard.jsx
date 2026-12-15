@@ -11,6 +11,7 @@ import {
 	MessageSquare,
 	RefreshCw,
 	ShieldCheck,
+	UserRound,
 	Wrench
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -142,6 +143,11 @@ const AdminDashboard = () => {
 			label: 'Education',
 			icon: GraduationCap,
 			path: '/admin-education'
+		},
+		{
+			label: 'About',
+			icon: UserRound,
+			path: '/admin-about'
 		}
 	]
 

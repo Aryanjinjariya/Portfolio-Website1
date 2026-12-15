@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 
 import AddProject from './Admin/AddProject'
+import AdminAbout from './Admin/AdminAbout'
 import AdminDashboard from './Admin/AdminDashboard'
 import AdminEditProject from './Admin/AdminEditProject'
 import AdminEducation from './Admin/AdminEducation'
@@ -156,6 +157,14 @@ const App = () => {
 						element={
 							<ProtectedRoute>
 								<AdminEducation />
+							</ProtectedRoute>
+						}
+					/>
+					<Route
+						path='/admin-about'
+						element={
+							<ProtectedRoute>
+								<AdminAbout />
 							</ProtectedRoute>
 						}
 					/>
