@@ -89,7 +89,8 @@ router.get('/', async (req, res) => {
 })
 
 // GET SINGLE PROJECT
-router.get('/view/:id', async (req, res) => {
+// GET SINGLE PROJECT (PUBLIC)
+router.get('/:id', async (req, res) => {
 	try {
 		if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
 			return res.status(400).json({
