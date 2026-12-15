@@ -34,7 +34,7 @@ const AdminViewProject = () => {
 				setLoading(true)
 				setError('')
 
-				const res = await API.get(`/project/view/${id}`)
+				const res = await API.get(`/project/${id}`)
 				const projectData = res.data?.project || res.data?.data || res.data
 
 				if (!projectData) {
