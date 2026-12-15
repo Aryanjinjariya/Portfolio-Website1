@@ -7,8 +7,12 @@ import {
 	FaLayerGroup
 } from 'react-icons/fa'
 import { useNavigate, useParams } from 'react-router-dom'
-
 import API from '../api/axios'
+
+const BASE_URL = 'https://portfolio-website1-ejud.onrender.com'
+
+const FALLBACK_IMAGE =
+	'https://dummyimage.com/1200x700/151b2b/ffffff&text=Project+Preview'
 
 const ProjectDetails = () => {
 	const { id } = useParams()
@@ -18,29 +22,37 @@ const ProjectDetails = () => {
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState('')
 
-	const BASE_URL = 'https://portfolio-website1-ejud.onrender.com'
-
 	useEffect(() => {
 		const fetchProject = async () => {
 			try {
 				setLoading(true)
 				setError('')
 
-				const res = await API.get(`/project/view/${id}`)
+				// Updated API endpoint
+				const res = await API.get(`/project/${id}`)
+
 				setProject(res.data?.project || res.data)
 			} catch (err) {
 				console.error('Error fetching project:', err)
+
 				setError(
-					err.response?.data?.message ||
+					err.response?.data?.msg ||
+						err.response?.data?.message ||
 						'Unable to load this project. Please try again.'
 				)
+
 				setProject(null)
 			} finally {
 				setLoading(false)
 			}
 		}
 
-		if (id) fetchProject()
+		if (id) {
+			fetchProject()
+		} else {
+			setError('Invalid project ID.')
+			setLoading(false)
+		}
 	}, [id])
 
 	if (loading) {
@@ -61,13 +73,16 @@ const ProjectDetails = () => {
 			<div className='flex min-h-screen items-center justify-center bg-white px-6 dark:bg-[#080d19]'>
 				<div className='max-w-md text-center'>
 					<div className='text-5xl'>📁</div>
+
 					<h1 className='mt-5 text-2xl font-bold text-gray-900 dark:text-white'>
 						Project not found
 					</h1>
+
 					<p className='mt-3 text-gray-500 dark:text-gray-400'>
 						{error ||
 							'The project may have been removed or the link is invalid.'}
 					</p>
+
 					<button
 						onClick={() => navigate('/projects')}
 						className='mt-7 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition hover:bg-indigo-700'
@@ -80,13 +95,14 @@ const ProjectDetails = () => {
 		)
 	}
 
-	// Support both old and new project field naming conventions.
+	// IMAGE URL
 	const image = project.image
 		? project.image.startsWith('http')
 			? project.image
-			: `${BASE_URL}${project.image.startsWith('/') ? '' : '/'}${project.image}`
-		: 'https://dummyimage.com/1200x700/151b2b/ffffff&text=Project+Preview'
+			: `${BASE_URL}/${project.image.replace(/^\/+/, '')}`
+		: FALLBACK_IMAGE
 
+	// TECHNOLOGIES
 	const techValue = project.techStack || project.techstack || ''
 
 	const technologies = Array.isArray(techValue)
@@ -101,7 +117,6 @@ const ProjectDetails = () => {
 
 	return (
 		<main className='min-h-screen overflow-hidden bg-white text-gray-900 transition-colors duration-300 dark:bg-[#080d19] dark:text-white'>
-			{/* BACKGROUND EFFECT */}
 			<div className='pointer-events-none absolute left-1/2 top-40 -z-0 h-80 w-80 -translate-x-1/2 rounded-full bg-indigo-500/10 blur-[120px]' />
 
 			<div className='relative z-10 mx-auto max-w-6xl px-6 pb-24 pt-10'>
@@ -144,23 +159,21 @@ const ProjectDetails = () => {
 					initial={{ opacity: 0, y: 30 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ duration: 0.6, delay: 0.1 }}
-					className='overflow-hidden rounded-2xl border border-gray-200 bg-gray-100 shadow-xl shadow-gray-200/40 dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/20'
+					className='flex min-h-[220px] items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-100 p-3 shadow-xl shadow-gray-200/40 dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/20'
 				>
 					<img
 						src={image}
 						alt={`${project.title || 'Project'} preview`}
-						className='max-h-[600px] min-h-[220px] w-full object-cover'
+						className='max-h-[600px] w-full object-contain'
 						onError={event => {
 							event.currentTarget.onerror = null
-							event.currentTarget.src =
-								'https://dummyimage.com/1200x700/151b2b/ffffff&text=Project+Preview'
+							event.currentTarget.src = FALLBACK_IMAGE
 						}}
 					/>
 				</motion.div>
 
 				{/* PROJECT INFORMATION */}
 				<div className='mt-12 grid gap-8 lg:grid-cols-[1fr_320px]'>
-					{/* DESCRIPTION */}
 					<motion.section
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
@@ -179,7 +192,7 @@ const ProjectDetails = () => {
 						</p>
 					</motion.section>
 
-					{/* TECHNOLOGIES */}
+					{/* TECHNOLOGY STACK */}
 					<motion.aside
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
