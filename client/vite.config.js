@@ -13,16 +13,34 @@ export default defineConfig({
 	],
 
 	build: {
+		target: 'es2020',
+		cssCodeSplit: true,
 		rollupOptions: {
 			output: {
-				manualChunks: {
-					react: ['react', 'react-dom', 'react-router-dom'],
-					animation: ['framer-motion'],
-					icons: ['lucide-react', 'react-icons'],
-					utilities: ['axios']
+				manualChunks(id) {
+					if (!id.includes('node_modules')) return
+
+					if (
+						id.includes('/react/') ||
+						id.includes('/react-dom/') ||
+						id.includes('/react-router/')
+					) {
+						return 'react-vendor'
+					}
+
+					if (id.includes('/framer-motion/')) {
+						return 'animation'
+					}
+
+					if (id.includes('/lucide-react/') || id.includes('/react-icons/')) {
+						return 'icons'
+					}
+
+					if (id.includes('/axios/')) {
+						return 'utilities'
+					}
 				}
 			}
 		}
 	}
 })
-	

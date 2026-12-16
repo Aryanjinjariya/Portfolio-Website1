@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
 	FaArrowDown,
 	FaArrowRight,
@@ -13,21 +13,15 @@ import { Link } from 'react-router-dom'
 import API from '../api/axios'
 import a1 from '../assets/a1 (1).jpeg'
 
-import About from './About'
-import Contact from './Contact'
-import Education from './Education'
-import Project from './Project'
-import Service from './Service'
-import Skills from './Skills'
+// Lazy-load below-the-fold sections
+const About = lazy(() => import('./About'))
+const Contact = lazy(() => import('./Contact'))
+const Education = lazy(() => import('./Education'))
+const Project = lazy(() => import('./Project'))
+const Service = lazy(() => import('./Service'))
+const Skills = lazy(() => import('./Skills'))
 
-const sectionVariant = {
-	hidden: { opacity: 0, y: 45 },
-	visible: {
-		opacity: 1,
-		y: 0,
-		transition: { duration: 0.65, ease: 'easeOut' }
-	}
-}
+const HomeSections = [About, Skills, Project, Service, Education, Contact]
 
 const defaultHome = {
 	eyebrow: 'Junior Software Developer',
@@ -87,6 +81,64 @@ const getImageUrl = imagePath => {
 
 	return `${BACKEND_URL}/${cleanPath.replace(/^\/+/, '')}`
 }
+
+// Lightweight placeholder while a section is loading
+const SectionFallback = () => (
+	<div className='min-h-[280px]' aria-hidden='true' />
+)
+
+// Load sections only when they approach the viewport
+const DeferredSection = ({ Component }) => {
+	const sectionRef = useRef(null)
+	const [shouldLoad, setShouldLoad] = useState(false)
+
+	useEffect(() => {
+		const element = sectionRef.current
+		if (!element) return
+
+		if (!('IntersectionObserver' in window)) {
+			setShouldLoad(true)
+			return
+		}
+
+		const observer = new IntersectionObserver(
+			entries => {
+				if (entries[0].isIntersecting) {
+					setShouldLoad(true)
+					observer.disconnect()
+				}
+			},
+			{
+				rootMargin: '200px 0px',
+				threshold: 0
+			}
+		)
+
+		observer.observe(element)
+
+		return () => observer.disconnect()
+	}, [])
+
+	return (
+		<motion.section
+			ref={sectionRef}
+			className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
+			initial={{ opacity: 0, y: 25 }}
+			whileInView={{ opacity: 1, y: 0 }}
+			viewport={{ once: true, amount: 0.08 }}
+			transition={{ duration: 0.45, ease: 'easeOut' }}
+		>
+			{shouldLoad ? (
+				<Suspense fallback={<SectionFallback />}>
+					<Component />
+				</Suspense>
+			) : (
+				<SectionFallback />
+			)}
+		</motion.section>
+	)
+}
+
 const Home = () => {
 	const [home, setHome] = useState(defaultHome)
 	const [imageError, setImageError] = useState(false)
@@ -94,10 +146,13 @@ const Home = () => {
 	useEffect(() => {
 		let isMounted = true
 
+		const controller = new AbortController()
+
 		const fetchHome = async () => {
 			try {
+				// Removed Date.now() to avoid unnecessary cache-busting.
 				const response = await API.get('/home', {
-					params: { _updated: Date.now() }
+					signal: controller.signal
 				})
 
 				if (!isMounted) return
@@ -122,10 +177,12 @@ const Home = () => {
 
 				setImageError(false)
 			} catch (error) {
-				console.error(
-					'Unable to load homepage content:',
-					error.response?.data || error.message
-				)
+				if (error.code !== 'ERR_CANCELED') {
+					console.error(
+						'Unable to load homepage content:',
+						error.response?.data || error.message
+					)
+				}
 			}
 		}
 
@@ -133,6 +190,7 @@ const Home = () => {
 
 		return () => {
 			isMounted = false
+			controller.abort()
 		}
 	}, [])
 
@@ -154,9 +212,9 @@ const Home = () => {
 				<div className='mx-auto grid w-full max-w-7xl items-center gap-16 lg:grid-cols-[1.15fr_0.85fr]'>
 					{/* INTRODUCTION */}
 					<motion.div
-						initial={{ opacity: 0, y: 35 }}
+						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.75 }}
+						transition={{ duration: 0.5 }}
 						className='order-2 text-center lg:order-1 lg:text-left'
 					>
 						<div className='mb-7 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold tracking-wide text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-300'>
@@ -210,7 +268,7 @@ const Home = () => {
 								<a
 									href={home.githubUrl}
 									target='_blank'
-									rel='noreferrer'
+									rel='noopener noreferrer'
 									aria-label='GitHub profile'
 									className='flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:-translate-y-1 hover:border-indigo-500 hover:text-indigo-500 dark:border-white/10 dark:text-slate-300'
 								>
@@ -222,7 +280,7 @@ const Home = () => {
 								<a
 									href={home.linkedinUrl}
 									target='_blank'
-									rel='noreferrer'
+									rel='noopener noreferrer'
 									aria-label='LinkedIn profile'
 									className='flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:-translate-y-1 hover:border-indigo-500 hover:text-indigo-500 dark:border-white/10 dark:text-slate-300'
 								>
@@ -234,9 +292,9 @@ const Home = () => {
 
 					{/* PROFILE IMAGE */}
 					<motion.div
-						initial={{ opacity: 0, scale: 0.88, x: 30 }}
-						animate={{ opacity: 1, scale: 1, x: 0 }}
-						transition={{ duration: 0.85, delay: 0.15 }}
+						initial={{ opacity: 0, scale: 0.95 }}
+						animate={{ opacity: 1, scale: 1 }}
+						transition={{ duration: 0.55 }}
 						className='order-1 flex justify-center lg:order-2'
 					>
 						<div className='relative mx-auto w-full max-w-[360px] sm:max-w-[410px]'>
@@ -248,13 +306,13 @@ const Home = () => {
 									key={profileImage}
 									src={profileImage}
 									alt={`${home.firstName} ${home.lastName} - ${home.role}`}
-									onError={event => {
-										event.currentTarget.onerror = null
-										setImageError(true)
-									}}
-									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
+									width='600'
+									height='675'
+									fetchPriority='high'
 									loading='eager'
 									decoding='async'
+									onError={() => setImageError(true)}
+									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
 								/>
 
 								<div className='absolute bottom-7 left-7 right-7 rounded-2xl border border-white/20 bg-white/90 p-4 shadow-xl backdrop-blur-xl dark:bg-[#0b1220]/90'>
@@ -312,22 +370,11 @@ const Home = () => {
 				</div>
 			</section>
 
-			{/* PAGE SECTIONS */}
+			{/* LAZY-LOADED PAGE SECTIONS */}
 			<div className='relative'>
-				{[About, Skills, Project, Service, Education, Contact].map(
-					(Section, index) => (
-						<motion.section
-							key={index}
-							className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
-							variants={sectionVariant}
-							initial='hidden'
-							whileInView='visible'
-							viewport={{ once: true, amount: 0.12 }}
-						>
-							<Section />
-						</motion.section>
-					)
-				)}
+				{HomeSections.map((Section, index) => (
+					<DeferredSection key={index} Component={Section} />
+				))}
 			</div>
 
 			{/* BACK TO TOP */}
