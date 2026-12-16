@@ -15,26 +15,28 @@ import {
 	FaUser
 } from 'react-icons/fa'
 import API from '../api/axios'
-import Resume from '../assets/Aryan_Jinjariya_Resume.pdf'
 
 const defaultAbout = {
 	resumeUrl: '',
 	cvUrl: ''
 }
 
-const getDocumentUrl = filePath => {
-	if (!filePath) return Resume
+const BACKEND_URL = (
+	API.defaults.baseURL || 'https://portfolio-website1-ejud.onrender.com/api'
+)
+	.replace(/\/api\/?$/i, '')
+	.replace(/\/+$/, '')
 
-	if (/^https?:\/\//i.test(filePath)) {
-		return filePath
+const getDocumentUrl = filePath => {
+	if (!filePath || typeof filePath !== 'string') return ''
+
+	const cleanPath = filePath.trim()
+
+	if (/^https?:\/\//i.test(cleanPath)) {
+		return cleanPath
 	}
 
-	const baseURL =
-		API.defaults.baseURL || 'https://portfolio-website1-ejud.onrender.com/api'
-
-	const backendURL = baseURL.replace(/\/api\/?$/i, '').replace(/\/+$/, '')
-
-	return `${backendURL}/${filePath.replace(/^\/+/, '')}`
+	return `${BACKEND_URL}/${cleanPath.replace(/^\/+/, '')}`
 }
 
 const About = () => {
@@ -43,28 +45,37 @@ const About = () => {
 	const [error, setError] = useState(false)
 
 	useEffect(() => {
+		let active = true
+
 		const fetchAbout = async () => {
 			try {
 				const response = await API.get('/about')
 				const data = response.data?.about || response.data || {}
 
-				setAbout({
-					...defaultAbout,
-					...data
-				})
+				if (active) {
+					setAbout({
+						...defaultAbout,
+						...data
+					})
+				}
 			} catch (err) {
 				console.error('Error fetching About information:', err)
-				setError(true)
+
+				if (active) setError(true)
 			} finally {
-				setLoading(false)
+				if (active) setLoading(false)
 			}
 		}
 
 		fetchAbout()
+
+		return () => {
+			active = false
+		}
 	}, [])
 
 	const resumeUrl = getDocumentUrl(about.resumeUrl)
-	const cvUrl = getDocumentUrl(about.cvUrl || about.resumeUrl)
+	const cvUrl = getDocumentUrl(about.cvUrl)
 
 	const infoItems = [
 		{
@@ -106,7 +117,6 @@ const About = () => {
 			<div className='pointer-events-none absolute -right-40 bottom-10 h-80 w-80 rounded-full bg-purple-600/10 blur-[100px]' />
 
 			<div className='relative mx-auto max-w-7xl'>
-				{/* Section Heading */}
 				<motion.div
 					initial={{ opacity: 0, y: 25 }}
 					whileInView={{ opacity: 1, y: 0 }}
@@ -131,7 +141,6 @@ const About = () => {
 				</motion.div>
 
 				<div className='grid items-start gap-10 lg:grid-cols-5'>
-					{/* Introduction */}
 					<motion.div
 						initial={{ opacity: 0, x: -30 }}
 						whileInView={{ opacity: 1, x: 0 }}
@@ -182,47 +191,53 @@ const About = () => {
 								</p>
 							</div>
 
-							{/* Resume Buttons */}
+							{/* DATABASE RESUME AND CV */}
 							<div className='mt-9 flex flex-wrap gap-4'>
-								<a
-									href={resumeUrl}
-									target='_blank'
-									rel='noopener noreferrer'
-									className='inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500'
-								>
-									<FaFilePdf />
-									View Resume
-									<FaExternalLinkAlt className='text-xs' />
-								</a>
+								{resumeUrl && (
+									<a
+										href={resumeUrl}
+										target='_blank'
+										rel='noopener noreferrer'
+										className='inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500'
+									>
+										<FaFilePdf />
+										View Resume
+										<FaExternalLinkAlt className='text-xs' />
+									</a>
+								)}
 
-								<a
-									href={cvUrl}
-									download='Aryan_Jinjariya_CV.pdf'
-									target='_blank'
-									rel='noopener noreferrer'
-									className='inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 font-semibold text-white transition hover:border-blue-400 hover:bg-blue-500/10'
-								>
-									<FaDownload />
-									Download CV
-								</a>
+								{cvUrl && (
+									<a
+										href={cvUrl}
+										download='Aryan_Jinjariya_CV.pdf'
+										className='inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 font-semibold text-white transition hover:border-blue-400 hover:bg-blue-500/10'
+									>
+										<FaDownload />
+										Download CV
+									</a>
+								)}
+
+								{!loading && !resumeUrl && !cvUrl && (
+									<p className='text-sm text-slate-500'>
+										Resume and CV will be available soon.
+									</p>
+								)}
 							</div>
 
 							{loading && (
 								<p className='mt-4 text-xs text-slate-500'>
-									Loading latest resume information...
+									Loading resume information...
 								</p>
 							)}
 
 							{error && (
 								<p className='mt-4 text-xs text-amber-400'>
-									Could not load the latest About information. The default
-									resume link is being used.
+									Could not load the latest About information.
 								</p>
 							)}
 						</div>
 					</motion.div>
 
-					{/* Quick Information */}
 					<motion.div
 						initial={{ opacity: 0, x: 30 }}
 						whileInView={{ opacity: 1, x: 0 }}
@@ -239,7 +254,6 @@ const About = () => {
 										<div className='rounded-xl bg-blue-500/10 p-3 text-blue-400'>
 											{item.icon}
 										</div>
-
 										<div>
 											<p className='text-xs font-medium uppercase tracking-wider text-slate-500'>
 												{item.label}
@@ -253,7 +267,6 @@ const About = () => {
 							</div>
 						</div>
 
-						{/* Internship */}
 						<div className='mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8'>
 							<div className='mb-5 flex items-center gap-3'>
 								<div className='rounded-xl bg-purple-500/10 p-3 text-purple-400'>
@@ -283,7 +296,6 @@ const About = () => {
 					</motion.div>
 				</div>
 
-				{/* Education */}
 				<motion.div
 					initial={{ opacity: 0, y: 25 }}
 					whileInView={{ opacity: 1, y: 0 }}
@@ -317,7 +329,6 @@ const About = () => {
 					</div>
 				</motion.div>
 
-				{/* Highlights */}
 				<motion.div
 					initial={{ opacity: 0, y: 25 }}
 					whileInView={{ opacity: 1, y: 0 }}
@@ -345,7 +356,6 @@ const About = () => {
 					</div>
 				</motion.div>
 
-				{/* Contact CTA */}
 				<motion.div
 					initial={{ opacity: 0, y: 25 }}
 					whileInView={{ opacity: 1, y: 0 }}

@@ -6,14 +6,25 @@ const BASE_URL = 'https://portfolio-website1-ejud.onrender.com'
 const FALLBACK_IMAGE =
 	'https://dummyimage.com/1280x720/151b2b/ffffff&text=Project+Preview'
 
+// Convert MongoDB image path into a complete backend URL
+const getProjectImageUrl = image => {
+	if (!image || typeof image !== 'string') {
+		return FALLBACK_IMAGE
+	}
+
+	const cleanPath = image.trim()
+
+	if (/^https?:\/\//i.test(cleanPath)) {
+		return cleanPath
+	}
+
+	return `${BASE_URL}/${cleanPath.replace(/^\/+/, '')}`
+}
+
 const ProjectCard = ({ project }) => {
 	const navigate = useNavigate()
 
-	const imageUrl = project.image
-		? project.image.startsWith('http')
-			? project.image
-			: `${BASE_URL}/${project.image.replace(/^\/+/, '')}`
-		: FALLBACK_IMAGE
+	const imageUrl = getProjectImageUrl(project.image)
 
 	const description =
 		project.description ||

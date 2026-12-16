@@ -81,15 +81,12 @@ const getImageUrl = imagePath => {
 
 	const cleanPath = imagePath.trim()
 
-	if (!cleanPath) return a1
-
 	if (/^(https?:\/\/|data:image\/)/i.test(cleanPath)) {
 		return cleanPath
 	}
 
 	return `${BACKEND_URL}/${cleanPath.replace(/^\/+/, '')}`
 }
-
 const Home = () => {
 	const [home, setHome] = useState(defaultHome)
 	const [imageError, setImageError] = useState(false)
