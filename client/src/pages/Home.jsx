@@ -70,27 +70,24 @@ const defaultHome = {
 	floatingSubtitle: 'Ready to grow and contribute.'
 }
 
-// Convert uploaded backend image paths into full URLs.
+const BACKEND_URL = (
+	API.defaults.baseURL || 'https://portfolio-website1-ejud.onrender.com/api'
+)
+	.replace(/\/api\/?$/i, '')
+	.replace(/\/+$/, '')
+
 const getImageUrl = imagePath => {
-	if (!imagePath || typeof imagePath !== 'string') {
-		return a1
-	}
+	if (!imagePath || typeof imagePath !== 'string') return a1
 
 	const cleanPath = imagePath.trim()
 
 	if (!cleanPath) return a1
 
-	// Already a complete external URL.
-	if (/^https?:\/\//i.test(cleanPath)) {
+	if (/^(https?:\/\/|data:image\/)/i.test(cleanPath)) {
 		return cleanPath
 	}
 
-	const baseURL =
-		API.defaults.baseURL || 'https://portfolio-website1-ejud.onrender.com/api'
-
-	const backendURL = baseURL.replace(/\/api\/?$/i, '').replace(/\/+$/, '')
-
-	return `${backendURL}/${cleanPath.replace(/^\/+/, '')}`
+	return `${BACKEND_URL}/${cleanPath.replace(/^\/+/, '')}`
 }
 
 const Home = () => {
@@ -103,9 +100,7 @@ const Home = () => {
 		const fetchHome = async () => {
 			try {
 				const response = await API.get('/home', {
-					params: {
-						_updated: Date.now()
-					}
+					params: { _updated: Date.now() }
 				})
 
 				if (!isMounted) return
@@ -118,18 +113,17 @@ const Home = () => {
 					responseData?.data ||
 					responseData
 
-				if (data && typeof data === 'object') {
-					setHome({
-						...defaultHome,
-						...data,
-						technologies: Array.isArray(data.technologies)
-							? data.technologies
-							: defaultHome.technologies
-					})
+				if (!data || typeof data !== 'object') return
 
-					// Reset image error when fresh content is received.
-					setImageError(false)
-				}
+				setHome({
+					...defaultHome,
+					...data,
+					technologies: Array.isArray(data.technologies)
+						? data.technologies
+						: defaultHome.technologies
+				})
+
+				setImageError(false)
 			} catch (error) {
 				console.error(
 					'Unable to load homepage content:',
@@ -193,7 +187,6 @@ const Home = () => {
 							{home.description}
 						</p>
 
-						{/* BUTTONS */}
 						<div className='mt-9 flex flex-wrap items-center justify-center gap-4 lg:justify-start'>
 							<Link
 								to={home.primaryButtonLink || '/projects'}
@@ -211,7 +204,6 @@ const Home = () => {
 							</Link>
 						</div>
 
-						{/* SOCIAL LINKS */}
 						<div className='mt-10 flex items-center justify-center gap-5 lg:justify-start'>
 							<span className='text-xs font-semibold uppercase tracking-[0.2em] text-slate-400'>
 								{home.socialHeading}
@@ -259,13 +251,13 @@ const Home = () => {
 									key={profileImage}
 									src={profileImage}
 									alt={`${home.firstName} ${home.lastName} - ${home.role}`}
-									onError={() => {
-										if (!imageError) {
-											setImageError(true)
-										}
+									onError={event => {
+										event.currentTarget.onerror = null
+										setImageError(true)
 									}}
 									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
 									loading='eager'
+									decoding='async'
 								/>
 
 								<div className='absolute bottom-7 left-7 right-7 rounded-2xl border border-white/20 bg-white/90 p-4 shadow-xl backdrop-blur-xl dark:bg-[#0b1220]/90'>

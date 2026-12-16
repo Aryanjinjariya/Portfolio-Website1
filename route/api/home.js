@@ -7,10 +7,7 @@ const fs = require('fs')
 
 const router = express.Router()
 
-// ===============================
 // DEFAULT HOME CONTENT
-// ===============================
-
 const defaultHome = {
 	eyebrow: 'Junior Software Developer',
 	greeting: "Hello, I'm",
@@ -31,11 +28,17 @@ const defaultHome = {
 	technologyHeading: 'Technologies I Work With',
 	technologies: [
 		'React.js',
+		'JavaScript',
 		'Node.js',
 		'Express.js',
 		'MongoDB',
-		'JavaScript',
-		'Tailwind CSS'
+		'Tailwind CSS',
+		'Redux Toolkit',
+		'REST APIs',
+		'JWT Authentication',
+		'Git',
+		'GitHub',
+		'Postman'
 	],
 	cardTitle: 'Full-Stack Development',
 	cardSubtitle: 'React · Node · MongoDB',
@@ -45,36 +48,30 @@ const defaultHome = {
 
 const allowedFields = Object.keys(defaultHome)
 
-// ===============================
-// IMAGE UPLOAD CONFIGURATION
-// ===============================
-
+// IMAGE UPLOAD DIRECTORY
 const uploadDirectory = path.join(__dirname, '../../upload/home')
 
-// Create upload directory if it does not exist
-if (!fs.existsSync(uploadDirectory)) {
-	fs.mkdirSync(uploadDirectory, { recursive: true })
-}
+fs.mkdirSync(uploadDirectory, { recursive: true })
 
+// MULTER STORAGE
 const storage = multer.diskStorage({
 	destination: (req, file, cb) => {
 		cb(null, uploadDirectory)
 	},
-
 	filename: (req, file, cb) => {
 		const extension = path.extname(file.originalname).toLowerCase()
-
-		const filename = `profile-${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`
+		const filename = `profile-${Date.now()}-${Math.round(
+			Math.random() * 1e9
+		)}${extension}`
 
 		cb(null, filename)
 	}
 })
 
+// IMAGE VALIDATION
 const fileFilter = (req, file, cb) => {
 	const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-
 	const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
-
 	const extension = path.extname(file.originalname).toLowerCase()
 
 	if (
@@ -95,10 +92,7 @@ const upload = multer({
 	}
 })
 
-// ===============================
-// GET HOME CONTENT
-// ===============================
-
+// GET HOME
 router.get('/', async (req, res) => {
 	try {
 		let home = await Home.findOne()
@@ -117,11 +111,7 @@ router.get('/', async (req, res) => {
 	}
 })
 
-// ===============================
-// UPLOAD PROFILE IMAGE
-// POST /api/home/upload-image
-// ===============================
-
+// UPLOAD AND AUTOMATICALLY SAVE PROFILE IMAGE
 router.post(
 	'/upload-image',
 	auth,
@@ -134,10 +124,6 @@ router.post(
 							msg: 'Image size must be less than 5 MB.'
 						})
 					}
-
-					return res.status(400).json({
-						msg: error.message
-					})
 				}
 
 				return res.status(400).json({
@@ -149,6 +135,8 @@ router.post(
 		})
 	},
 	async (req, res) => {
+		let uploadedPath = null
+
 		try {
 			if (!req.file) {
 				return res.status(400).json({
@@ -156,27 +144,48 @@ router.post(
 				})
 			}
 
+			uploadedPath = req.file.path
+
 			const imageUrl = `/upload/home/${req.file.filename}`
 
+			// SAVE IMAGE URL DIRECTLY IN MONGODB
+			const home = await Home.findOneAndUpdate(
+				{},
+				{
+					$set: {
+						profileImage: imageUrl
+					},
+					$setOnInsert: defaultHome
+				},
+				{
+					new: true,
+					upsert: true,
+					runValidators: true,
+					setDefaultsOnInsert: true
+				}
+			)
+
 			res.status(200).json({
-				msg: 'Profile image uploaded successfully.',
-				imageUrl
+				msg: 'Profile image uploaded and saved successfully!',
+				imageUrl,
+				home
 			})
 		} catch (error) {
 			console.error('Profile Image Upload Error:', error)
 
+			// Remove new file if database update fails
+			if (uploadedPath && fs.existsSync(uploadedPath)) {
+				fs.unlinkSync(uploadedPath)
+			}
+
 			res.status(500).json({
-				msg: 'Unable to upload profile image.'
+				msg: 'Unable to save profile image.'
 			})
 		}
 	}
 )
 
-// ===============================
 // UPDATE HOME CONTENT
-// PUT /api/home
-// ===============================
-
 router.put('/', auth, async (req, res) => {
 	try {
 		const updates = {}

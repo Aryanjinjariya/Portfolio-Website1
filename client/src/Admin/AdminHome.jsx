@@ -236,6 +236,7 @@ const AdminHome = () => {
 	}
 
 	// Upload profile image
+
 	const uploadProfileImage = async () => {
 		if (!selectedImage) {
 			setError('Please select an image first.')
@@ -256,25 +257,23 @@ const AdminHome = () => {
 				}
 			})
 
-			const uploadedUrl =
-				response.data?.imageUrl ||
-				response.data?.url ||
-				response.data?.profileImage ||
-				response.data?.home?.profileImage
+			const uploadedHome = response.data?.home
+			const uploadedUrl = uploadedHome?.profileImage || response.data?.imageUrl
 
 			if (!uploadedUrl) {
-				throw new Error('The server did not return an image URL.')
+				throw new Error('The server did not return the saved image URL.')
 			}
 
 			setHome(prev => ({
 				...prev,
+				...(uploadedHome || {}),
 				profileImage: uploadedUrl
 			}))
 
 			cancelImageSelection()
 
 			setMessage(
-				'Profile image uploaded successfully! Click Save Home Changes to save your homepage.'
+				'Profile image uploaded and saved successfully! Refreshing the page will not remove it.'
 			)
 		} catch (err) {
 			console.error('Profile Image Upload Error:', err)
