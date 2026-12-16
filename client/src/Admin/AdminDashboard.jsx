@@ -49,7 +49,7 @@ const AdminDashboard = () => {
 					}),
 					API.get('/skills'),
 					API.get('/service'),
-					API.get('/education')
+					API.get('/education'),
 					API.get('/about')
 				])
 
@@ -69,6 +69,7 @@ const AdminDashboard = () => {
 						data?.skills ||
 						data?.services ||
 						data?.education ||
+						data?.about ||
 						[]
 					)
 				}
@@ -79,12 +80,12 @@ const AdminDashboard = () => {
 				setServices(getArray(results[3]))
 				setEducation(getArray(results[4]))
 				if (results[5].status === 'fulfilled') {
-	const aboutData = results[5].value.data
-	setAbout(aboutData?.about || aboutData || null)
-} else {
-	console.error('About API error:', results[5].reason)
-	setAbout(null)
-}
+					const aboutData = results[5].value.data
+					setAbout(aboutData?.about || aboutData || null)
+				} else {
+					console.error('About API error:', results[5].reason)
+					setAbout(null)
+				}
 
 				if (results.every(result => result.status === 'rejected')) {
 					setError(
@@ -214,14 +215,14 @@ const AdminDashboard = () => {
 			path: '/admin-education'
 		},
 		{
-	title: 'About Content',
-	value: about ? 'Active' : 'Not Set',
-	description: 'Manage your portfolio introduction',
-	icon: UserRound,
-	iconStyle: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
-	accent: 'from-pink-500 to-rose-500',
-	path: '/admin-about'
-},
+			title: 'About Content',
+			value: about ? 'Active' : 'Not Set',
+			description: 'Manage your portfolio introduction',
+			icon: UserRound,
+			iconStyle: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
+			accent: 'from-pink-500 to-rose-500',
+			path: '/admin-about'
+		}
 	]
 
 	const managementSections = [
@@ -262,17 +263,18 @@ const AdminDashboard = () => {
 			accent: 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-400'
 		},
 		{
-	title: 'About Management',
-	description: 'Manage your portfolio introduction and personal information.',
-	items: about ? [about] : [],
-	icon: UserRound,
-	path: '/admin-about',
-	name: item => item.title || 'About Me',
-	detail: item => item.subtitle || 'Manage About content',
-	empty: 'About content is not configured.',
-	button: 'Manage About',
-	accent: 'text-pink-600 bg-pink-500/10 dark:text-pink-400'
-}
+			title: 'About Management',
+			description:
+				'Manage your portfolio introduction and personal information.',
+			items: about ? [about] : [],
+			icon: UserRound,
+			path: '/admin-about',
+			name: item => item.title || 'About Me',
+			detail: item => item.subtitle || 'Manage About content',
+			empty: 'About content is not configured.',
+			button: 'Manage About',
+			accent: 'text-pink-600 bg-pink-500/10 dark:text-pink-400'
+		}
 	]
 
 	if (loading) {
