@@ -358,7 +358,7 @@ const About = () => {
 					</p>
 
 					<a
-						href='#contact'
+						href='/contact'
 						className='mt-7 inline-flex items-center gap-3 rounded-xl bg-blue-600 px-7 py-3 font-semibold text-white transition hover:bg-blue-500'
 					>
 						Get In Touch
