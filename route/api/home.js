@@ -51,7 +51,9 @@ const allowedFields = Object.keys(defaultHome)
 // IMAGE UPLOAD DIRECTORY
 const uploadDirectory = path.join(__dirname, '../../upload/home')
 
-fs.mkdirSync(uploadDirectory, { recursive: true })
+if (!fs.existsSync(uploadDirectory)) {
+	fs.mkdirSync(uploadDirectory, { recursive: true })
+}
 
 // MULTER STORAGE
 const storage = multer.diskStorage({
@@ -60,6 +62,7 @@ const storage = multer.diskStorage({
 	},
 	filename: (req, file, cb) => {
 		const extension = path.extname(file.originalname).toLowerCase()
+
 		const filename = `profile-${Date.now()}-${Math.round(
 			Math.random() * 1e9
 		)}${extension}`
@@ -72,6 +75,7 @@ const storage = multer.diskStorage({
 const fileFilter = (req, file, cb) => {
 	const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
 	const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
+
 	const extension = path.extname(file.originalname).toLowerCase()
 
 	if (
@@ -106,7 +110,8 @@ router.get('/', async (req, res) => {
 		console.error('Get Home Error:', error)
 
 		res.status(500).json({
-			msg: 'Unable to fetch Home information.'
+			msg: 'Unable to fetch Home information.',
+			error: error.message
 		})
 	}
 })
@@ -118,6 +123,8 @@ router.post(
 	(req, res, next) => {
 		upload.single('profileImage')(req, res, error => {
 			if (error) {
+				console.error('Multer Upload Error:', error)
+
 				if (error instanceof multer.MulterError) {
 					if (error.code === 'LIMIT_FILE_SIZE') {
 						return res.status(400).json({
@@ -148,24 +155,25 @@ router.post(
 
 			const imageUrl = `/upload/home/${req.file.filename}`
 
-			// SAVE IMAGE URL DIRECTLY IN MONGODB
-			const home = await Home.findOneAndUpdate(
-				{},
-				{
-					$set: {
-						profileImage: imageUrl
-					},
-					$setOnInsert: defaultHome
-				},
-				{
-					new: true,
-					upsert: true,
-					runValidators: true,
-					setDefaultsOnInsert: true
-				}
-			)
+			// FIND EXISTING HOME DOCUMENT
+			let home = await Home.findOne()
 
-			res.status(200).json({
+			// CREATE OR UPDATE HOME DOCUMENT
+			if (!home) {
+				home = new Home({
+					...defaultHome,
+					profileImage: imageUrl
+				})
+			} else {
+				home.profileImage = imageUrl
+			}
+
+			// SAVE IMAGE URL IN MONGODB
+			await home.save()
+
+			console.log('Profile image saved:', imageUrl)
+
+			return res.status(200).json({
 				msg: 'Profile image uploaded and saved successfully!',
 				imageUrl,
 				home
@@ -173,13 +181,18 @@ router.post(
 		} catch (error) {
 			console.error('Profile Image Upload Error:', error)
 
-			// Remove new file if database update fails
+			// REMOVE UPLOADED FILE IF DATABASE SAVE FAILS
 			if (uploadedPath && fs.existsSync(uploadedPath)) {
-				fs.unlinkSync(uploadedPath)
+				try {
+					fs.unlinkSync(uploadedPath)
+				} catch (fileError) {
+					console.error('Uploaded File Cleanup Error:', fileError)
+				}
 			}
 
-			res.status(500).json({
-				msg: 'Unable to save profile image.'
+			return res.status(500).json({
+				msg: 'Unable to save profile image.',
+				error: error.message
 			})
 		}
 	}
@@ -206,26 +219,29 @@ router.put('/', auth, async (req, res) => {
 			})
 		}
 
-		const home = await Home.findOneAndUpdate(
-			{},
-			{ $set: updates },
-			{
-				new: true,
-				upsert: true,
-				runValidators: true,
-				setDefaultsOnInsert: true
-			}
-		)
+		let home = await Home.findOne()
 
-		res.status(200).json({
+		if (!home) {
+			home = new Home({
+				...defaultHome,
+				...updates
+			})
+		} else {
+			Object.assign(home, updates)
+		}
+
+		await home.save()
+
+		return res.status(200).json({
 			msg: 'Home information updated successfully.',
 			home
 		})
 	} catch (error) {
 		console.error('Update Home Error:', error)
 
-		res.status(500).json({
-			msg: 'Unable to update Home information.'
+		return res.status(500).json({
+			msg: 'Unable to update Home information.',
+			error: error.message
 		})
 	}
 })
