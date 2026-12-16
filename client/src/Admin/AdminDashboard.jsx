@@ -19,6 +19,65 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import API from '../api/axios'
 
+const navigationItems = [
+	{
+		label: 'Dashboard',
+		icon: LayoutDashboard,
+		path: '/admin-dashboard',
+		active: true
+	},
+	{ label: 'Home', icon: Home, path: '/admin-home' },
+	{ label: 'Projects', icon: FolderKanban, path: '/admin-project' },
+	{ label: 'Messages', icon: MessageSquare, path: '/admin-messages' },
+	{ label: 'Skills', icon: Code2, path: '/admin-skills' },
+	{ label: 'Services', icon: Wrench, path: '/admin-services' },
+	{ label: 'Education', icon: GraduationCap, path: '/admin-education' },
+	{ label: 'About', icon: UserRound, path: '/admin-about' }
+]
+
+const extractArray = (response, keys = []) => {
+	const data = response?.data
+
+	if (Array.isArray(data)) return data
+
+	const candidates = [data, data?.data, data?.result, data?.results]
+
+	for (const candidate of candidates) {
+		if (Array.isArray(candidate)) return candidate
+
+		for (const key of keys) {
+			if (Array.isArray(candidate?.[key])) return candidate[key]
+		}
+	}
+
+	return []
+}
+
+const extractObject = response => {
+	const data = response?.data
+
+	if (!data) return null
+
+	return (
+		data.home ||
+		data.about ||
+		data.data?.home ||
+		data.data?.about ||
+		data.data ||
+		data
+	)
+}
+
+const formatDate = date => {
+	if (!date) return 'Date unavailable'
+
+	const parsedDate = new Date(date)
+
+	if (Number.isNaN(parsedDate.getTime())) return 'Date unavailable'
+
+	return parsedDate.toLocaleString()
+}
+
 const AdminDashboard = () => {
 	const navigate = useNavigate()
 	const token = localStorage.getItem('token')
@@ -29,26 +88,11 @@ const AdminDashboard = () => {
 	const [services, setServices] = useState([])
 	const [education, setEducation] = useState([])
 	const [about, setAbout] = useState(null)
+	const [home, setHome] = useState(null)
 
 	const [loading, setLoading] = useState(true)
 	const [refreshing, setRefreshing] = useState(false)
 	const [error, setError] = useState('')
-
-	const navigationItems = [
-		{
-			label: 'Dashboard',
-			icon: LayoutDashboard,
-			path: '/admin-dashboard',
-			active: true
-		},
-		{ label: 'Home', icon: Home, path: '/admin-home' },
-		{ label: 'Projects', icon: FolderKanban, path: '/admin-project' },
-		{ label: 'Messages', icon: MessageSquare, path: '/admin-messages' },
-		{ label: 'Skills', icon: Code2, path: '/admin-skills' },
-		{ label: 'Services', icon: Wrench, path: '/admin-services' },
-		{ label: 'Education', icon: GraduationCap, path: '/admin-education' },
-		{ label: 'About', icon: UserRound, path: '/admin-about' }
-	]
 
 	const fetchData = useCallback(
 		async (showLoader = true) => {
@@ -58,67 +102,78 @@ const AdminDashboard = () => {
 			setError('')
 
 			try {
-				const results = await Promise.allSettled([
-					API.get('/project'),
-					API.get('/contact', {
-						headers: { 'x-auth-token': token }
-					}),
-					API.get('/skills'),
-					API.get('/service'),
-					API.get('/education'),
-					API.get('/about')
-				])
+				const requests = [
+					{
+						key: 'projects',
+						request: API.get('/project'),
+						names: ['projects']
+					},
+					{
+						key: 'messages',
+						request: API.get('/contact', {
+							headers: { 'x-auth-token': token }
+						}),
+						names: ['messages', 'contacts']
+					},
+					{ key: 'skills', request: API.get('/skills'), names: ['skills'] },
+					{
+						key: 'services',
+						request: API.get('/service'),
+						names: ['services']
+					},
+					{
+						key: 'education',
+						request: API.get('/education'),
+						names: ['education', 'educations']
+					},
+					{ key: 'about', request: API.get('/about'), object: true },
+					{ key: 'home', request: API.get('/home'), object: true }
+				]
 
-				const getArray = result => {
-					if (result.status !== 'fulfilled') {
-						console.error('Dashboard API error:', result.reason)
-						return []
+				const results = await Promise.allSettled(
+					requests.map(item => item.request)
+				)
+
+				const values = {}
+
+				results.forEach((result, index) => {
+					const config = requests[index]
+
+					if (result.status === 'rejected') {
+						console.error(`${config.key} API error:`, result.reason)
+						values[config.key] = config.object ? null : []
+						return
 					}
 
-					const data = result.value.data
+					values[config.key] = config.object
+						? extractObject(result.value)
+						: extractArray(result.value, config.names)
+				})
 
-					if (Array.isArray(data)) return data
+				setProjects(values.projects)
+				setMessages(values.messages)
+				setSkills(values.skills)
+				setServices(values.services)
+				setEducation(values.education)
+				setAbout(values.about)
+				setHome(values.home)
 
-					return (
-						data?.projects ||
-						data?.messages ||
-						data?.skills ||
-						data?.services ||
-						data?.education ||
-						[]
-					)
-				}
-
-				setProjects(getArray(results[0]))
-				setMessages(getArray(results[1]))
-				setSkills(getArray(results[2]))
-				setServices(getArray(results[3]))
-				setEducation(getArray(results[4]))
-
-				if (results[5].status === 'fulfilled') {
-					const aboutData = results[5].value.data
-					setAbout(aboutData?.about || aboutData || null)
-				} else {
-					console.error('About API error:', results[5].reason)
-					setAbout(null)
-				}
-
-				const failedCount = results.filter(
+				const failed = results.filter(
 					result => result.status === 'rejected'
 				).length
 
-				if (failedCount === results.length) {
+				if (failed === results.length) {
 					setError(
-						'Unable to load dashboard data. Check your backend connection.'
+						'Unable to load dashboard data. Please check your backend connection.'
 					)
-				} else if (failedCount > 0) {
+				} else if (failed > 0) {
 					setError(
-						'Some dashboard information could not be loaded. Please check the backend and browser console.'
+						`${failed} section(s) could not be loaded. Other dashboard sections are available.`
 					)
 				}
 			} catch (err) {
 				console.error('Dashboard error:', err)
-				setError('Unable to load dashboard information.')
+				setError('Unable to load dashboard information. Please try again.')
 			} finally {
 				setLoading(false)
 				setRefreshing(false)
@@ -146,8 +201,15 @@ const AdminDashboard = () => {
 		message.status?.toLowerCase() === 'replied' || message.replied === true
 
 	const pendingMessages = messages.filter(message => !isReplied(message)).length
+	const repliedMessages = messages.filter(isReplied).length
 
-	const repliedMessages = messages.filter(message => isReplied(message)).length
+	const recentMessages = useMemo(() => {
+		return [...messages]
+			.sort((a, b) => {
+				return new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+			})
+			.slice(0, 5)
+	}, [messages])
 
 	const stats = [
 		{
@@ -196,9 +258,18 @@ const AdminDashboard = () => {
 			path: '/admin-education'
 		},
 		{
+			title: 'Home Content',
+			value: home ? 'Active' : 'Not Set',
+			description: 'Homepage hero and social links',
+			icon: Home,
+			iconStyle: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+			accent: 'from-blue-500 to-cyan-500',
+			path: '/admin-home'
+		},
+		{
 			title: 'About Content',
 			value: about ? 'Active' : 'Not Set',
-			description: 'Manage your portfolio introduction',
+			description: 'Portfolio introduction',
 			icon: UserRound,
 			iconStyle: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
 			accent: 'from-pink-500 to-rose-500',
@@ -208,21 +279,31 @@ const AdminDashboard = () => {
 
 	const managementSections = [
 		{
-			title: 'Home Management',
-			description: 'Manage your homepage hero content and social links.',
-			items: [
-				{
-					_id: 'home-content',
-					title: 'Homepage Content',
-					subtitle: 'Hero section, profile image and buttons'
-				}
-			],
+			title: 'Homepage Management',
+			description:
+				'Edit hero content, profile image, buttons and social links.',
+			items: home ? [home] : [],
 			icon: Home,
 			path: '/admin-home',
+			name: () => 'Homepage Content',
+			detail: () =>
+				home
+					? 'Homepage content is configured.'
+					: 'Configure your homepage content.',
+			empty: 'Homepage content is not configured yet.',
+			button: 'Manage Homepage',
+			accent: 'text-blue-600 bg-blue-500/10 dark:text-blue-400'
+		},
+		{
+			title: 'Projects',
+			description: 'Manage your portfolio projects.',
+			items: projects,
+			icon: FolderKanban,
+			path: '/admin-project',
 			name: item => item.title,
-			detail: item => item.subtitle,
-			empty: 'Homepage content is ready to configure.',
-			button: 'Manage Home',
+			detail: item => item.category || item.description,
+			empty: 'No projects added yet.',
+			button: 'Manage Projects',
 			accent: 'text-indigo-600 bg-indigo-500/10 dark:text-indigo-400'
 		},
 		{
@@ -244,7 +325,7 @@ const AdminDashboard = () => {
 			icon: Wrench,
 			path: '/admin-services',
 			name: item => item.title,
-			detail: item => item.desc,
+			detail: item => item.desc || item.description,
 			empty: 'No services added yet.',
 			button: 'Manage Services',
 			accent: 'text-amber-600 bg-amber-500/10 dark:text-amber-400'
@@ -269,20 +350,13 @@ const AdminDashboard = () => {
 			icon: UserRound,
 			path: '/admin-about',
 			name: item => item.title || 'About Me',
-			detail: item => item.subtitle || 'Manage About content',
+			detail: item =>
+				item.subtitle || item.description || 'Manage About content',
 			empty: 'About content is not configured.',
 			button: 'Manage About',
 			accent: 'text-pink-600 bg-pink-500/10 dark:text-pink-400'
 		}
 	]
-
-	const recentMessages = useMemo(
-		() =>
-			[...messages]
-				.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
-				.slice(0, 5),
-		[messages]
-	)
 
 	if (loading) {
 		return (
@@ -302,7 +376,7 @@ const AdminDashboard = () => {
 				<aside className='hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0d1423] md:flex'>
 					<div>
 						<div className='mb-10 flex items-center gap-3'>
-							<div className='flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-indigo-500/20'>
+							<div className='flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-indigo-500/20'>
 								<ShieldCheck size={23} />
 							</div>
 							<div>
@@ -325,6 +399,7 @@ const AdminDashboard = () => {
 						<nav className='space-y-2'>
 							{navigationItems.map(item => {
 								const Icon = item.icon
+
 								return (
 									<button
 										type='button'
@@ -378,8 +453,7 @@ const AdminDashboard = () => {
 								Dashboard Overview
 							</h1>
 							<p className='mt-2 text-sm text-slate-500 dark:text-slate-400'>
-								Manage your homepage, projects, messages, skills, services and
-								education.
+								Manage all your portfolio content from one place.
 							</p>
 						</div>
 
@@ -401,6 +475,7 @@ const AdminDashboard = () => {
 					<div className='mb-7 grid grid-cols-3 gap-2 sm:grid-cols-4 md:hidden'>
 						{navigationItems.map(item => {
 							const Icon = item.icon
+
 							return (
 								<button
 									type='button'
@@ -426,7 +501,8 @@ const AdminDashboard = () => {
 							<button
 								type='button'
 								onClick={() => fetchData(false)}
-								className='font-semibold underline'
+								disabled={refreshing}
+								className='font-semibold underline disabled:opacity-50'
 							>
 								Try again
 							</button>
@@ -437,6 +513,7 @@ const AdminDashboard = () => {
 					<div className='mb-9 grid gap-5 sm:grid-cols-2 xl:grid-cols-3'>
 						{stats.map(stat => {
 							const Icon = stat.icon
+
 							return (
 								<button
 									type='button'
@@ -445,8 +522,9 @@ const AdminDashboard = () => {
 									className='group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-[#101827]'
 								>
 									<div
-										className={`absolute right-0 top-0 h-1 w-full bg-linear-to-r ${stat.accent}`}
+										className={`absolute right-0 top-0 h-1 w-full bg-gradient-to-r ${stat.accent}`}
 									/>
+
 									<div className='flex items-start justify-between'>
 										<div>
 											<p className='text-sm font-medium text-slate-500 dark:text-slate-400'>
@@ -459,12 +537,14 @@ const AdminDashboard = () => {
 												{stat.description}
 											</p>
 										</div>
+
 										<div
 											className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.iconStyle}`}
 										>
 											<Icon size={23} />
 										</div>
 									</div>
+
 									<ArrowUpRight
 										className='absolute bottom-5 right-5 text-slate-300 transition group-hover:text-indigo-500'
 										size={17}
@@ -520,7 +600,7 @@ const AdminDashboard = () => {
 												<p className='truncate text-sm font-semibold'>
 													{project.title || 'Untitled Project'}
 												</p>
-												<p className='mt-1 text-xs text-slate-500 dark:text-slate-400'>
+												<p className='mt-1 truncate text-xs text-slate-500 dark:text-slate-400'>
 													{project.category || 'Portfolio project'}
 												</p>
 											</div>
@@ -571,24 +651,32 @@ const AdminDashboard = () => {
 										<button
 											type='button'
 											key={message._id || index}
-											onClick={() => navigate(`/view-message/${message._id}`)}
+											onClick={() =>
+												message._id && navigate(`/view-message/${message._id}`)
+											}
 											className='w-full rounded-xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5'
 										>
 											<div className='flex items-start gap-3'>
 												<div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400'>
 													<Mail size={18} />
 												</div>
+
 												<div className='min-w-0 flex-1'>
 													<div className='flex flex-wrap items-center justify-between gap-2'>
 														<p className='truncate text-sm font-semibold'>
 															{message.name || 'Unknown sender'}
 														</p>
 														<span
-															className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isReplied(message) ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'}`}
+															className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+																isReplied(message)
+																	? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+																	: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
+															}`}
 														>
 															{isReplied(message) ? 'Replied' : 'Pending'}
 														</span>
 													</div>
+
 													<p className='mt-1 truncate text-xs text-slate-500 dark:text-slate-400'>
 														{message.email || 'No email provided'}
 													</p>
@@ -599,11 +687,10 @@ const AdminDashboard = () => {
 														{message.message || 'No message content'}
 													</p>
 													<p className='mt-2 text-xs text-slate-400'>
-														{message.createdAt
-															? new Date(message.createdAt).toLocaleString()
-															: 'Date unavailable'}
+														{formatDate(message.createdAt)}
 													</p>
 												</div>
+
 												<ArrowUpRight
 													size={17}
 													className='shrink-0 text-slate-400'
@@ -620,20 +707,21 @@ const AdminDashboard = () => {
 					<div className='mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3'>
 						{managementSections.map(section => {
 							const Icon = section.icon
+
 							return (
 								<section
 									key={section.title}
 									className='overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#101827]'
 								>
 									<div className='flex items-center justify-between border-b border-slate-200 p-5 dark:border-slate-800'>
-										<div>
+										<div className='min-w-0'>
 											<h2 className='text-lg font-bold'>{section.title}</h2>
 											<p className='mt-1 text-xs text-slate-500 dark:text-slate-400'>
 												{section.description}
 											</p>
 										</div>
 										<div
-											className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${section.accent}`}
+											className={`ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${section.accent}`}
 										>
 											<Icon size={20} />
 										</div>
