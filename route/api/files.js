@@ -3,7 +3,7 @@ const { getBucket, ObjectId } = require('../../middleware/gridfs')
 
 const router = express.Router()
 
-// DISPLAY IMAGE OR PDF FROM MONGODB GRIDFS
+// DISPLAY OR DOWNLOAD IMAGE / PDF FROM MONGODB GRIDFS
 router.get('/:id', async (req, res) => {
 	try {
 		const { id } = req.params
@@ -27,14 +27,25 @@ router.get('/:id', async (req, res) => {
 
 		const file = files[0]
 
-		res.set('Content-Type', file.contentType || 'application/octet-stream')
-		res.set('Content-Disposition', 'inline')
-		res.set('Cache-Control', 'public, max-age=31536000, immutable')
+		const filename = String(
+			file.metadata?.originalName || file.filename || 'document'
+		).replace(/["\r\n]/g, '_')
+
+		// Download when ?download=1 is provided
+		const isDownload = req.query.download === '1'
+
+		res.set({
+			'Content-Type': file.contentType || 'application/octet-stream',
+			'Content-Disposition': `${isDownload ? 'attachment' : 'inline'}; filename="${filename}"`,
+			'Cache-Control': 'public, max-age=31536000, immutable',
+			'X-Content-Type-Options': 'nosniff'
+		})
 
 		const downloadStream = bucket.openDownloadStream(fileId)
 
 		downloadStream.on('error', error => {
 			console.error('GridFS Download Error:', error)
+
 			if (!res.headersSent) {
 				res.status(500).end('Unable to retrieve file.')
 			} else {

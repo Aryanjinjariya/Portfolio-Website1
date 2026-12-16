@@ -1,48 +1,11 @@
 const express = require('express')
 const About = require('../../models/About')
 const auth = require('../../middleware/auth')
-const multer = require('multer')
 const path = require('path')
-const fs = require('fs')
 
 const { upload, saveFile } = require('../../middleware/gridfs')
 
 const router = express.Router()
-
-const uploadDirectory = path.join(__dirname, '../../upload/about')
-
-if (!fs.existsSync(uploadDirectory)) {
-	fs.mkdirSync(uploadDirectory, { recursive: true })
-}
-
-const storage = multer.diskStorage({
-	destination: (req, file, cb) => {
-		cb(null, uploadDirectory)
-	},
-	filename: (req, file, cb) => {
-		const extension = path.extname(file.originalname).toLowerCase()
-		const fileName = `${file.fieldname}-${Date.now()}${extension}`
-		cb(null, fileName)
-	}
-})
-
-const fileFilter = (req, file, cb) => {
-	const extension = path.extname(file.originalname).toLowerCase()
-
-	if (file.mimetype === 'application/pdf' && extension === '.pdf') {
-		return cb(null, true)
-	}
-
-	cb(new Error('Only PDF files are allowed.'))
-}
-
-const upload = multer({
-	storage,
-	fileFilter,
-	limits: {
-		fileSize: 10 * 1024 * 1024
-	}
-})
 
 const defaultAbout = {
 	eyebrow: 'Get to know me',
@@ -105,6 +68,13 @@ const defaultAbout = {
 
 const allowedFields = Object.keys(defaultAbout)
 
+// Remove GridFS binary data from About response if present.
+const getSafeAbout = about => {
+	const result = about.toObject ? about.toObject() : { ...about }
+
+	return result
+}
+
 // GET ABOUT
 router.get('/', async (req, res) => {
 	try {
@@ -114,10 +84,12 @@ router.get('/', async (req, res) => {
 			about = await About.create(defaultAbout)
 		}
 
-		res.status(200).json(about)
+		return res.status(200).json(getSafeAbout(about))
 	} catch (error) {
 		console.error('Get About Error:', error)
-		res.status(500).json({ msg: 'Unable to fetch About information.' })
+		return res.status(500).json({
+			msg: 'Unable to fetch About information.'
+		})
 	}
 })
 
@@ -143,19 +115,19 @@ router.put('/', auth, async (req, res) => {
 			}
 		)
 
-		res.status(200).json({
+		return res.status(200).json({
 			msg: 'About information updated successfully.',
-			about
+			about: getSafeAbout(about)
 		})
 	} catch (error) {
 		console.error('Update About Error:', error)
-		res.status(500).json({ msg: 'Unable to update About information.' })
+		return res.status(500).json({
+			msg: 'Unable to update About information.'
+		})
 	}
 })
 
-// UPLOAD RESUME OR CV
-
-// UPLOAD RESUME OR CV TO MONGODB GRIDFS
+// UPLOAD RESUME OR CV TO GRIDFS
 const uploadDocument = (fieldName, urlField) => {
 	return [
 		auth,
@@ -166,6 +138,7 @@ const uploadDocument = (fieldName, urlField) => {
 						msg: error.message || 'PDF upload failed.'
 					})
 				}
+
 				next()
 			})
 		},
@@ -209,7 +182,7 @@ const uploadDocument = (fieldName, urlField) => {
 				return res.status(200).json({
 					msg: `${fieldName === 'resume' ? 'Resume' : 'CV'} uploaded successfully.`,
 					url: fileUrl,
-					about
+					about: getSafeAbout(about)
 				})
 			} catch (error) {
 				console.error('GridFS PDF Upload Error:', error)
@@ -225,13 +198,5 @@ const uploadDocument = (fieldName, urlField) => {
 
 router.post('/upload/resume', ...uploadDocument('resume', 'resumeUrl'))
 router.post('/upload/cv', ...uploadDocument('cv', 'cvUrl'))
-
-// HANDLE MULTER ERRORS
-router.use((error, req, res, next) => {
-	console.error('About Route Error:', error)
-	res.status(400).json({
-		msg: error.message || 'Something went wrong.'
-	})
-})
 
 module.exports = router

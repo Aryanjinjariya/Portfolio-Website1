@@ -38,7 +38,8 @@ const getDocumentUrl = filePath => {
 
 	return `${BACKEND_URL}/${cleanPath.replace(/^\/+/, '')}`
 }
-
+const resumeUrl = getDocumentUrl(about.resumeUrl)
+const cvUrl = getDocumentUrl(about.cvUrl)
 const About = () => {
 	const [about, setAbout] = useState(defaultAbout)
 	const [loading, setLoading] = useState(true)
@@ -208,7 +209,7 @@ const About = () => {
 
 								{cvUrl && (
 									<a
-										href={cvUrl}
+										href={`${cvUrl}${cvUrl.includes('?') ? '&' : '?'}download=1`}
 										download='Aryan_Jinjariya_CV.pdf'
 										className='inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 font-semibold text-white transition hover:border-blue-400 hover:bg-blue-500/10'
 									>
@@ -223,18 +224,6 @@ const About = () => {
 									</p>
 								)}
 							</div>
-
-							{loading && (
-								<p className='mt-4 text-xs text-slate-500'>
-									Loading resume information...
-								</p>
-							)}
-
-							{error && (
-								<p className='mt-4 text-xs text-amber-400'>
-									Could not load the latest About information.
-								</p>
-							)}
 						</div>
 					</motion.div>
 
