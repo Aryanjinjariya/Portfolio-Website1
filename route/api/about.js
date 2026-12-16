@@ -3,7 +3,7 @@ const About = require('../../models/About')
 const auth = require('../../middleware/auth')
 const path = require('path')
 
-const { upload, saveFile } = require('../../middleware/gridfs')
+const { upload, saveFile, deleteFile } = require('../../middleware/gridfs')
 
 const router = express.Router()
 
@@ -68,11 +68,16 @@ const defaultAbout = {
 
 const allowedFields = Object.keys(defaultAbout)
 
-// Remove GridFS binary data from About response if present.
 const getSafeAbout = about => {
-	const result = about.toObject ? about.toObject() : { ...about }
+	return about.toObject ? about.toObject() : { ...about }
+}
 
-	return result
+const getGridFSId = fileUrl => {
+	if (!fileUrl) return null
+
+	const match = String(fileUrl).match(/\/api\/files\/([a-f\d]{24})(?:\?.*)?$/i)
+
+	return match ? match[1] : null
 }
 
 // GET ABOUT
@@ -87,6 +92,7 @@ router.get('/', async (req, res) => {
 		return res.status(200).json(getSafeAbout(about))
 	} catch (error) {
 		console.error('Get About Error:', error)
+
 		return res.status(500).json({
 			msg: 'Unable to fetch About information.'
 		})
@@ -99,7 +105,11 @@ router.put('/', auth, async (req, res) => {
 		const updates = {}
 
 		allowedFields.forEach(field => {
-			if (req.body[field] !== undefined) {
+			if (
+				req.body[field] !== undefined &&
+				field !== 'resumeUrl' &&
+				field !== 'cvUrl'
+			) {
 				updates[field] = req.body[field]
 			}
 		})
@@ -121,6 +131,7 @@ router.put('/', auth, async (req, res) => {
 		})
 	} catch (error) {
 		console.error('Update About Error:', error)
+
 		return res.status(500).json({
 			msg: 'Unable to update About information.'
 		})
@@ -131,6 +142,7 @@ router.put('/', auth, async (req, res) => {
 const uploadDocument = (fieldName, urlField) => {
 	return [
 		auth,
+
 		(req, res, next) => {
 			upload.single(fieldName)(req, res, error => {
 				if (error) {
@@ -142,7 +154,10 @@ const uploadDocument = (fieldName, urlField) => {
 				next()
 			})
 		},
+
 		async (req, res) => {
+			let newFileId = null
+
 			try {
 				if (!req.file) {
 					return res.status(400).json({
@@ -168,6 +183,8 @@ const uploadDocument = (fieldName, urlField) => {
 					}
 				)
 
+				newFileId = fileId
+
 				const fileUrl = `/api/files/${fileId}`
 
 				let about = await About.findOne()
@@ -176,16 +193,30 @@ const uploadDocument = (fieldName, urlField) => {
 					about = new About(defaultAbout)
 				}
 
+				const oldFileId = getGridFSId(about[urlField])
+
 				about[urlField] = fileUrl
+
 				await about.save()
+
+				// Delete previous PDF only after successful database save.
+				if (oldFileId && oldFileId !== String(newFileId)) {
+					await deleteFile(oldFileId)
+				}
 
 				return res.status(200).json({
 					msg: `${fieldName === 'resume' ? 'Resume' : 'CV'} uploaded successfully.`,
 					url: fileUrl,
+					viewUrl: fileUrl,
+					downloadUrl: `${fileUrl}?download=1`,
 					about: getSafeAbout(about)
 				})
 			} catch (error) {
 				console.error('GridFS PDF Upload Error:', error)
+
+				if (newFileId) {
+					await deleteFile(newFileId)
+				}
 
 				return res.status(500).json({
 					msg: 'Unable to upload PDF.',

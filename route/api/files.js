@@ -3,36 +3,30 @@ const { getBucket, ObjectId } = require('../../middleware/gridfs')
 
 const router = express.Router()
 
-// DISPLAY OR DOWNLOAD IMAGE / PDF FROM MONGODB GRIDFS
+// DISPLAY OR DOWNLOAD IMAGE / PDF FROM GRIDFS
 router.get('/:id', async (req, res) => {
 	try {
 		const { id } = req.params
 
 		if (!ObjectId.isValid(id)) {
-			return res.status(400).json({
-				msg: 'Invalid file ID.'
-			})
+			return res.status(400).json({ msg: 'Invalid file ID.' })
 		}
 
-		const bucket = getBucket()
 		const fileId = new ObjectId(id)
+		const bucket = getBucket()
 
 		const files = await bucket.find({ _id: fileId }).toArray()
 
 		if (!files.length) {
-			return res.status(404).json({
-				msg: 'File not found.'
-			})
+			return res.status(404).json({ msg: 'File not found.' })
 		}
 
 		const file = files[0]
+		const isDownload = req.query.download === '1'
 
 		const filename = String(
 			file.metadata?.originalName || file.filename || 'document'
 		).replace(/["\r\n]/g, '_')
-
-		// Download when ?download=1 is provided
-		const isDownload = req.query.download === '1'
 
 		res.set({
 			'Content-Type': file.contentType || 'application/octet-stream',
@@ -41,10 +35,10 @@ router.get('/:id', async (req, res) => {
 			'X-Content-Type-Options': 'nosniff'
 		})
 
-		const downloadStream = bucket.openDownloadStream(fileId)
+		const stream = bucket.openDownloadStream(fileId)
 
-		downloadStream.on('error', error => {
-			console.error('GridFS Download Error:', error)
+		stream.on('error', error => {
+			console.error('GridFS Download Error:', error.message)
 
 			if (!res.headersSent) {
 				res.status(500).end('Unable to retrieve file.')
@@ -53,9 +47,9 @@ router.get('/:id', async (req, res) => {
 			}
 		})
 
-		downloadStream.pipe(res)
+		stream.pipe(res)
 	} catch (error) {
-		console.error('File Retrieval Error:', error)
+		console.error('File Retrieval Error:', error.message)
 
 		if (!res.headersSent) {
 			res.status(500).json({

@@ -43,6 +43,7 @@ app.use('/api/service', require('./route/api/service'))
 app.use('/api/education', require('./route/api/education'))
 app.use('/api/stats-admin', require('./route/api/stats-admin'))
 app.use('/api/password-admin', require('./route/api/password-admin'))
+app.use('/api/files', require('./route/api/files'))
 app.use('/api/about', require('./route/api/about'))
 app.use('/api/home', require('./route/api/home'))
 
