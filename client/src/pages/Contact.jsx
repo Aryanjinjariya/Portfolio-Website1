@@ -95,7 +95,7 @@ const Contact = () => {
 
 				<h1 className='text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl'>
 					Let's Start a{' '}
-					<span className='bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
+					<span className='bg-linear-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
 						Conversation
 					</span>
 				</h1>
@@ -329,7 +329,7 @@ const Contact = () => {
 						<button
 							type='submit'
 							disabled={loading}
-							className='flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-1 hover:from-indigo-700 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0'
+							className='flex w-full items-center justify-center gap-3 rounded-xl bg-linear-to-r from-indigo-600 to-blue-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-1 hover:from-indigo-700 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0'
 						>
 							{loading ? (
 								<>

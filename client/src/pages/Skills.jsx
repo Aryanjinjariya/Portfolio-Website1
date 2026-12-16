@@ -245,7 +245,7 @@ const Skills = () => {
 					Technical <span className='text-indigo-500'>Skills</span>
 				</h1>
 
-				<div className='mx-auto mt-5 h-1 w-16 rounded-full bg-gradient-to-r from-indigo-500 to-blue-500' />
+				<div className='mx-auto mt-5 h-1 w-16 rounded-full bg-linear-to-r from-indigo-500 to-blue-500' />
 
 				<p className='mt-6 text-base leading-8 text-slate-600 dark:text-slate-400'>
 					Technologies and tools I use to develop full-stack applications, build
@@ -325,7 +325,7 @@ const Skills = () => {
 													delay: skillIndex * 0.04
 												}}
 												whileHover={{ y: -5 }}
-												className='group flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 transition-all duration-300 hover:border-indigo-300 hover:bg-indigo-50/60 hover:shadow-lg hover:shadow-indigo-500/5 dark:border-white/10 dark:bg-white/[0.025] dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/10 sm:px-4'
+												className='group flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 transition-all duration-300 hover:border-indigo-300 hover:bg-indigo-50/60 hover:shadow-lg hover:shadow-indigo-500/5 dark:border-white/10 dark:bg-white/2.5 dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/10 sm:px-4'
 											>
 												<span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-lg text-indigo-600 shadow-sm transition-colors group-hover:bg-indigo-600 group-hover:text-white dark:bg-white/10 dark:text-indigo-400 dark:group-hover:bg-indigo-500 dark:group-hover:text-white'>
 													<SkillIcon />

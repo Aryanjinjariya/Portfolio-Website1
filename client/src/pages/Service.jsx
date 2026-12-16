@@ -84,7 +84,7 @@ const Service = () => {
 
 					<h1 className='mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl'>
 						My{' '}
-						<span className='bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-500 bg-clip-text text-transparent'>
+						<span className='bg-linear-to-r from-indigo-500 via-blue-500 to-cyan-500 bg-clip-text text-transparent'>
 							Services
 						</span>
 					</h1>
@@ -121,7 +121,7 @@ const Service = () => {
 								<div className='relative'>
 									<div className='flex items-center justify-between'>
 										<div
-											className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${service.color} text-2xl text-white shadow-lg`}
+											className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br ${service.color} text-2xl text-white shadow-lg`}
 										>
 											<Icon />
 										</div>
@@ -135,7 +135,7 @@ const Service = () => {
 										{service.title}
 									</h2>
 
-									<p className='mt-3 min-h-[72px] text-sm leading-7 text-gray-600 dark:text-gray-400 sm:text-base'>
+									<p className='mt-3 min-h-18 text-sm leading-7 text-gray-600 dark:text-gray-400 sm:text-base'>
 										{service.desc}
 									</p>
 
@@ -170,7 +170,7 @@ const Service = () => {
 					whileInView={{ opacity: 1, y: 0 }}
 					viewport={{ once: true }}
 					transition={{ duration: 0.6 }}
-					className='relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 px-6 py-16 text-center text-white shadow-2xl shadow-indigo-500/20 sm:px-12'
+					className='relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-linear-to-r from-indigo-600 via-blue-600 to-cyan-600 px-6 py-16 text-center text-white shadow-2xl shadow-indigo-500/20 sm:px-12'
 				>
 					<div className='pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full border border-white/10' />
 					<div className='pointer-events-none absolute -bottom-32 -right-16 h-80 w-80 rounded-full border border-white/10' />

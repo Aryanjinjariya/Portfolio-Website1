@@ -102,7 +102,7 @@ const ProjectDetails = () => {
 	return (
 		<main className='min-h-screen overflow-hidden bg-white text-gray-900 transition-colors duration-300 dark:bg-[#080d19] dark:text-white'>
 			{/* BACKGROUND EFFECT */}
-			<div className='pointer-events-none absolute left-1/2 top-40 -z-0 h-80 w-80 -translate-x-1/2 rounded-full bg-indigo-500/10 blur-[120px]' />
+			<div className='pointer-events-none absolute left-1/2 top-40 z-0 h-80 w-80 -translate-x-1/2 rounded-full bg-indigo-500/10 blur-[120px]' />
 
 			<div className='relative z-10 mx-auto max-w-6xl px-6 pb-24 pt-10'>
 				{/* BACK BUTTON */}
@@ -149,7 +149,7 @@ const ProjectDetails = () => {
 					<img
 						src={image}
 						alt={`${project.title || 'Project'} preview`}
-						className='max-h-[600px] min-h-[220px] w-full object-cover'
+						className='max-h-150 min-h-55 w-full object-cover'
 						onError={event => {
 							event.currentTarget.onerror = null
 							event.currentTarget.src =

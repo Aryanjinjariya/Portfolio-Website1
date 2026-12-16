@@ -1,12 +1,12 @@
+import { useState } from 'react'
 import { FaArrowRight, FaExternalLinkAlt, FaGithub } from 'react-icons/fa'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 const BASE_URL = 'https://portfolio-website1-ejud.onrender.com'
 
 const FALLBACK_IMAGE =
 	'https://dummyimage.com/1280x720/151b2b/ffffff&text=Project+Preview'
 
-// Convert MongoDB image path into a complete backend URL
 const getProjectImageUrl = image => {
 	if (!image || typeof image !== 'string') {
 		return FALLBACK_IMAGE
@@ -22,7 +22,7 @@ const getProjectImageUrl = image => {
 }
 
 const ProjectCard = ({ project }) => {
-	const navigate = useNavigate()
+	const [imageError, setImageError] = useState(false)
 
 	const imageUrl = getProjectImageUrl(project.image)
 
@@ -36,61 +36,50 @@ const ProjectCard = ({ project }) => {
 		.filter(Boolean)
 		.slice(0, 5)
 
-	const handleCardClick = () => {
-		navigate(`/project/${project._id}`)
-	}
-
-	const handleKeyDown = event => {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault()
-			handleCardClick()
-		}
-	}
+	const projectTitle = project.title || 'Untitled Project'
 
 	return (
-		<article
-			role='link'
-			tabIndex={0}
-			aria-label={`View details for ${project.title}`}
-			onClick={handleCardClick}
-			onKeyDown={handleKeyDown}
-			className='group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-800 dark:bg-[#101827] dark:hover:border-indigo-500/50'
-		>
+		<article className='group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-colors duration-200 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10 dark:border-gray-800 dark:bg-[#101827] dark:hover:border-indigo-500/50'>
 			{/* PROJECT IMAGE */}
-			<div className='relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800'>
+			<Link
+				to={`/project/${project._id}`}
+				aria-label={`View details for ${projectTitle}`}
+				className='relative block aspect-video w-full overflow-hidden bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-indigo-500 dark:bg-gray-800'
+			>
 				<img
-					src={imageUrl}
-					alt={`${project.title || 'Project'} project preview`}
+					src={imageError ? FALLBACK_IMAGE : imageUrl}
+					alt={`${projectTitle} project preview`}
+					width='1280'
+					height='720'
 					loading='lazy'
-					className='absolute inset-0 h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]'
-					onError={event => {
-						event.currentTarget.onerror = null
-						event.currentTarget.src = FALLBACK_IMAGE
-					}}
+					fetchPriority='low'
+					decoding='async'
+					onError={() => setImageError(true)}
+					className='absolute inset-0 h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none'
 				/>
 
-				<div className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent' />
+				<div className='pointer-events-none absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent' />
 
 				{project.category && (
 					<div className='absolute left-4 top-4'>
-						<span className='rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white shadow backdrop-blur-md'>
+						<span className='rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white shadow'>
 							{project.category}
 						</span>
 					</div>
 				)}
 
-				<div className='absolute bottom-4 right-4 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-white text-indigo-600 opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100'>
-					<FaArrowRight />
+				<div className='absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-indigo-600 shadow-lg opacity-0 transition-opacity duration-200 group-hover:opacity-100'>
+					<FaArrowRight aria-hidden='true' />
 				</div>
-			</div>
+			</Link>
 
 			{/* PROJECT DETAILS */}
 			<div className='flex flex-1 flex-col p-5 sm:p-6'>
 				<h3 className='text-xl font-bold text-gray-900 transition-colors group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400'>
-					{project.title || 'Untitled Project'}
+					{projectTitle}
 				</h3>
 
-				<p className='mt-3 min-h-[4.5rem] text-sm leading-7 text-gray-600 dark:text-gray-400'>
+				<p className='mt-3 min-h-18 text-sm leading-7 text-gray-600 dark:text-gray-400'>
 					{description.length > 120
 						? `${description.slice(0, 120).trim()}...`
 						: description}
@@ -125,11 +114,10 @@ const ProjectCard = ({ project }) => {
 							href={project.githublink}
 							target='_blank'
 							rel='noopener noreferrer'
-							onClick={event => event.stopPropagation()}
-							aria-label={`View ${project.title} source code on GitHub`}
-							className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-gray-400 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800'
+							aria-label={`View ${projectTitle} source code on GitHub`}
+							className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800'
 						>
-							<FaGithub />
+							<FaGithub aria-hidden='true' />
 							GitHub
 						</a>
 					)}
@@ -139,19 +127,21 @@ const ProjectCard = ({ project }) => {
 							href={project.livelink}
 							target='_blank'
 							rel='noopener noreferrer'
-							onClick={event => event.stopPropagation()}
-							aria-label={`Open ${project.title} live demo`}
-							className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700'
+							aria-label={`Open ${projectTitle} live demo`}
+							className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition-colors hover:bg-indigo-700'
 						>
 							Live Demo
-							<FaExternalLinkAlt className='text-xs' />
+							<FaExternalLinkAlt className='text-xs' aria-hidden='true' />
 						</a>
 					)}
 
 					{!project.githublink && !project.livelink && (
-						<span className='text-sm font-medium text-indigo-600 dark:text-indigo-400'>
+						<Link
+							to={`/project/${project._id}`}
+							className='text-sm font-medium text-indigo-600 dark:text-indigo-400'
+						>
 							View Project Details
-						</span>
+						</Link>
 					)}
 				</div>
 			</div>

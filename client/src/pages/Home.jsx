@@ -83,9 +83,7 @@ const getImageUrl = imagePath => {
 }
 
 // Lightweight placeholder while a section is loading
-const SectionFallback = () => (
-	<div className='min-h-[280px]' aria-hidden='true' />
-)
+const SectionFallback = () => <div className='min-h-70' aria-hidden='true' />
 
 // Load sections only when they approach the viewport
 const DeferredSection = ({ Component }) => {
@@ -229,7 +227,7 @@ const Home = () => {
 						<h1 className='text-5xl font-extrabold leading-[1.12] tracking-tight sm:text-6xl xl:text-7xl'>
 							{home.firstName}
 							<br />
-							<span className='bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
+							<span className='bg-linear-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
 								{home.lastName}
 							</span>
 						</h1>
@@ -297,11 +295,11 @@ const Home = () => {
 						transition={{ duration: 0.55 }}
 						className='order-1 flex justify-center lg:order-2'
 					>
-						<div className='relative mx-auto w-full max-w-[360px] sm:max-w-[410px]'>
+						<div className='relative mx-auto w-full max-w-90 sm:max-w-102.5'>
 							<div className='absolute -inset-5 rotate-6 rounded-[2.5rem] border border-indigo-400/20' />
 							<div className='absolute -inset-2 -rotate-3 rounded-[2.5rem] border border-blue-400/20' />
 
-							<div className='relative overflow-hidden rounded-[2rem] border border-slate-200 bg-gradient-to-br from-indigo-100 via-white to-blue-100 p-3 shadow-2xl shadow-indigo-900/10 dark:border-white/10 dark:from-indigo-950 dark:via-[#111a2e] dark:to-blue-950'>
+							<div className='relative overflow-hidden rounded-4xl border border-slate-200 bg-linear-to-br from-indigo-100 via-white to-blue-100 p-3 shadow-2xl shadow-indigo-900/10 dark:border-white/10 dark:from-indigo-950 dark:via-[#111a2e] dark:to-blue-950'>
 								<img
 									key={profileImage}
 									src={profileImage}
@@ -312,7 +310,7 @@ const Home = () => {
 									loading='eager'
 									decoding='async'
 									onError={() => setImageError(true)}
-									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
+									className='aspect-4/4.5 w-full rounded-3xl object-cover'
 								/>
 
 								<div className='absolute bottom-7 left-7 right-7 rounded-2xl border border-white/20 bg-white/90 p-4 shadow-xl backdrop-blur-xl dark:bg-[#0b1220]/90'>
@@ -351,7 +349,7 @@ const Home = () => {
 			</section>
 
 			{/* TECHNOLOGY STRIP */}
-			<section className='border-y border-slate-200 bg-slate-50/80 px-5 py-8 dark:border-white/10 dark:bg-white/[0.025]'>
+			<section className='border-y border-slate-200 bg-slate-50/80 px-5 py-8 dark:border-white/10 dark:bg-white/2.5'>
 				<div className='mx-auto max-w-7xl'>
 					<p className='mb-5 text-center text-xs font-bold uppercase tracking-[0.22em] text-slate-400'>
 						{home.technologyHeading}

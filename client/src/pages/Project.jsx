@@ -70,7 +70,7 @@ const Project = () => {
 		<main className='min-h-screen overflow-hidden bg-white text-gray-900 transition-colors duration-300 dark:bg-[#080d19] dark:text-white'>
 			{/* HERO SECTION */}
 			<section className='relative px-6 pb-12 pt-24 sm:pt-28'>
-				<div className='pointer-events-none absolute left-1/2 top-10 -z-0 h-64 w-64 -translate-x-1/2 rounded-full bg-indigo-500/10 blur-[100px]' />
+				<div className='pointer-events-none absolute left-1/2 top-10 z-0 h-64 w-64 -translate-x-1/2 rounded-full bg-indigo-500/10 blur-[100px]' />
 
 				<motion.div
 					initial={{ opacity: 0, y: 25 }}
@@ -85,7 +85,7 @@ const Project = () => {
 
 					<h1 className='text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl'>
 						Things I've{' '}
-						<span className='bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
+						<span className='bg-linear-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
 							Built
 						</span>
 					</h1>

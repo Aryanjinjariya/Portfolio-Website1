@@ -81,7 +81,7 @@ const Education = () => {
 		<main className='relative min-h-screen overflow-hidden bg-white px-6 pb-24 pt-28 text-gray-900 transition-colors duration-300 dark:bg-[#080d19] dark:text-white'>
 			{/* BACKGROUND DECORATION */}
 			<div className='pointer-events-none absolute -left-32 top-40 h-80 w-80 rounded-full bg-indigo-500/10 blur-[120px]' />
-			<div className='pointer-events-none absolute -right-32 top-[600px] h-80 w-80 rounded-full bg-cyan-500/10 blur-[120px]' />
+			<div className='pointer-events-none absolute -right-32 top-150 h-80 w-80 rounded-full bg-cyan-500/10 blur-[120px]' />
 
 			{/* HERO */}
 			<motion.section
@@ -97,7 +97,7 @@ const Education = () => {
 
 				<h1 className='text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl'>
 					My Academic{' '}
-					<span className='bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
+					<span className='bg-linear-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
 						Journey
 					</span>
 				</h1>
@@ -122,7 +122,7 @@ const Education = () => {
 
 				<div className='relative space-y-10'>
 					{/* TIMELINE LINE */}
-					<div className='absolute bottom-8 left-[19px] top-8 w-px bg-gradient-to-b from-indigo-500 via-blue-500 to-cyan-400 sm:left-[27px]' />
+					<div className='absolute bottom-8 left-4.75 top-8 w-px bg-linear-to-b from-indigo-500 via-blue-500 to-cyan-400 sm:left-6.75' />
 
 					{loading && (
 						<p className='pl-16 text-sm text-gray-500'>Loading education...</p>
@@ -237,7 +237,7 @@ const Education = () => {
 				whileInView={{ opacity: 1, y: 0 }}
 				viewport={{ once: true }}
 				transition={{ duration: 0.6 }}
-				className='mx-auto mt-20 max-w-4xl rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 p-8 text-center dark:border-indigo-500/20 dark:from-indigo-500/10 dark:to-blue-500/5 sm:p-10'
+				className='mx-auto mt-20 max-w-4xl rounded-3xl border border-indigo-100 bg-linear-to-br from-indigo-50 to-blue-50 p-8 text-center dark:border-indigo-500/20 dark:from-indigo-500/10 dark:to-blue-500/5 sm:p-10'
 			>
 				<div className='mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-2xl text-white shadow-lg shadow-indigo-600/20'>
 					<FaGraduationCap />

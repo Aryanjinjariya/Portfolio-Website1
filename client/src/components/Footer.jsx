@@ -37,19 +37,37 @@ const socialLinks = [
 
 const Footer = () => {
 	const scrollToTop = () => {
-		window.scrollTo({ top: 0, behavior: 'smooth' })
+		const prefersReducedMotion = window.matchMedia(
+			'(prefers-reduced-motion: reduce)'
+		).matches
+
+		window.scrollTo({
+			top: 0,
+			behavior: prefersReducedMotion ? 'instant' : 'smooth'
+		})
 	}
 
 	return (
-		<footer className='relative mt-20 overflow-hidden border-t border-gray-200 bg-gray-50 text-gray-700 transition-colors duration-300 dark:border-gray-800 dark:bg-[#080d19] dark:text-gray-300'>
+		<footer className='relative mt-20 overflow-hidden border-t border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-800 dark:bg-[#080d19] dark:text-gray-300'>
 			{/* Decorative background */}
-			<div className='pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-indigo-500/5 blur-3xl' />
-			<div className='pointer-events-none absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-blue-500/5 blur-3xl' />
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-indigo-500/5 blur-3xl'
+			/>
+
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-blue-500/5 blur-3xl'
+			/>
 
 			<div className='relative mx-auto grid max-w-6xl gap-12 px-6 py-16 sm:grid-cols-2 lg:grid-cols-3 lg:gap-16'>
 				{/* Brand */}
 				<div>
-					<Link to='/' className='inline-block'>
+					<Link
+						to='/'
+						className='inline-block'
+						aria-label='Aryan Jinjariya home'
+					>
 						<h2 className='text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white'>
 							Aryan<span className='text-indigo-500'>.</span>
 						</h2>
@@ -70,9 +88,9 @@ const Footer = () => {
 								rel={label === 'Email' ? undefined : 'noopener noreferrer'}
 								aria-label={label}
 								title={label}
-								className='flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white dark:border-gray-700 dark:bg-[#101827] dark:text-gray-300'
+								className='flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-colors duration-200 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-gray-700 dark:bg-[#101827] dark:text-gray-300 motion-reduce:transition-none'
 							>
-								<Icon size={18} />
+								<Icon size={18} aria-hidden='true' />
 							</a>
 						))}
 					</div>
@@ -84,17 +102,19 @@ const Footer = () => {
 						Quick Links
 					</h3>
 
-					<div className='mt-6 grid grid-cols-2 gap-x-6 gap-y-4'>
-						{quickLinks.map(link => (
-							<Link
-								key={link.path}
-								to={link.path}
-								className='w-fit text-sm text-gray-600 transition-colors hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400'
-							>
-								{link.label}
-							</Link>
-						))}
-					</div>
+					<nav aria-label='Footer navigation'>
+						<div className='mt-6 grid grid-cols-2 gap-x-6 gap-y-4'>
+							{quickLinks.map(link => (
+								<Link
+									key={link.path}
+									to={link.path}
+									className='w-fit text-sm text-gray-600 transition-colors duration-200 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400'
+								>
+									{link.label}
+								</Link>
+							))}
+						</div>
+					</nav>
 				</div>
 
 				{/* Contact */}
@@ -112,14 +132,14 @@ const Footer = () => {
 						href='mailto:aryan13.aj@gmail.com'
 						className='mt-5 inline-flex items-center gap-3 break-all text-sm font-semibold text-indigo-600 transition-colors hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300'
 					>
-						<FaEnvelope className='shrink-0' />
+						<FaEnvelope className='shrink-0' aria-hidden='true' />
 						aryan13.aj@gmail.com
 					</a>
 
 					<div className='mt-6'>
 						<Link
 							to='/contact'
-							className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-500/20'
+							className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500'
 						>
 							Contact Me
 							<span aria-hidden='true'>→</span>
@@ -131,12 +151,14 @@ const Footer = () => {
 			{/* Bottom bar */}
 			<div className='relative border-t border-gray-200 dark:border-gray-800'>
 				<div className='mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-6 text-center sm:flex-row sm:text-left'>
-					<p className='text-xs text-gray-500 dark:text-gray-500'>
+					<p className='text-xs text-gray-500'>
 						© {new Date().getFullYear()} Aryan Jinjariya. All rights reserved.
 					</p>
 
-					<p className='flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-500'>
-						Built with <FaHeart className='text-red-500' /> using React
+					<p className='flex items-center gap-1.5 text-xs text-gray-500'>
+						Built with
+						<FaHeart className='text-red-500' aria-label='love' />
+						using React
 					</p>
 
 					<button
@@ -144,9 +166,9 @@ const Footer = () => {
 						onClick={scrollToTop}
 						aria-label='Back to top'
 						title='Back to top'
-						className='flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white dark:border-gray-700 dark:bg-[#101827] dark:text-gray-300'
+						className='flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 transition-colors duration-200 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-gray-700 dark:bg-[#101827] dark:text-gray-300'
 					>
-						<FaArrowUp />
+						<FaArrowUp aria-hidden='true' />
 					</button>
 				</div>
 			</div>

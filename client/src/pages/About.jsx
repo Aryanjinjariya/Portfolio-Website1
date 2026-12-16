@@ -40,7 +40,6 @@ const getDocumentUrl = filePath => {
 const About = () => {
 	const [about, setAbout] = useState(defaultAbout)
 	const [loading, setLoading] = useState(true)
-	const [error, setError] = useState(false)
 
 	useEffect(() => {
 		let active = true
@@ -58,7 +57,6 @@ const About = () => {
 				}
 			} catch (err) {
 				console.error('Error fetching About information:', err)
-				if (active) setError(true)
 			} finally {
 				if (active) setLoading(false)
 			}
@@ -146,7 +144,7 @@ const About = () => {
 						transition={{ duration: 0.6 }}
 						className='lg:col-span-3'
 					>
-						<div className='rounded-3xl border border-white/10 bg-white/[0.03] p-6 shadow-2xl shadow-black/20 sm:p-9'>
+						<div className='rounded-3xl border border-white/10 bg-white/3 p-6 shadow-2xl shadow-black/20 sm:p-9'>
 							<div className='mb-6 flex items-center gap-3'>
 								<div className='rounded-xl bg-blue-500/10 p-3 text-xl text-blue-400'>
 									<FaCode />
@@ -230,7 +228,7 @@ const About = () => {
 						transition={{ duration: 0.6 }}
 						className='lg:col-span-2'
 					>
-						<div className='rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8'>
+						<div className='rounded-3xl border border-white/10 bg-white/3 p-6 sm:p-8'>
 							<h3 className='mb-7 text-xl font-bold'>Quick Information</h3>
 
 							<div className='space-y-6'>
@@ -252,7 +250,7 @@ const About = () => {
 							</div>
 						</div>
 
-						<div className='mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8'>
+						<div className='mt-6 rounded-3xl border border-white/10 bg-white/3 p-6 sm:p-8'>
 							<div className='mb-5 flex items-center gap-3'>
 								<div className='rounded-xl bg-purple-500/10 p-3 text-purple-400'>
 									<FaBriefcase />
@@ -286,7 +284,7 @@ const About = () => {
 					whileInView={{ opacity: 1, y: 0 }}
 					viewport={{ once: true }}
 					transition={{ duration: 0.6 }}
-					className='mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-9'
+					className='mt-10 rounded-3xl border border-white/10 bg-white/3 p-6 sm:p-9'
 				>
 					<div className='mb-7 flex items-center gap-3'>
 						<div className='rounded-xl bg-green-500/10 p-3 text-green-400'>
@@ -332,7 +330,7 @@ const About = () => {
 						{highlights.map((item, index) => (
 							<div
 								key={index}
-								className='flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5'
+								className='flex items-start gap-3 rounded-2xl border border-white/10 bg-white/3 p-5'
 							>
 								<FaCheckCircle className='mt-1 shrink-0 text-blue-400' />
 								<p className='text-sm leading-6 text-slate-300'>{item}</p>
@@ -346,7 +344,7 @@ const About = () => {
 					whileInView={{ opacity: 1, y: 0 }}
 					viewport={{ once: true }}
 					transition={{ duration: 0.6 }}
-					className='mt-12 rounded-3xl border border-blue-500/20 bg-gradient-to-r from-blue-600/10 to-purple-600/10 p-8 text-center sm:p-12'
+					className='mt-12 rounded-3xl border border-blue-500/20 bg-linear-to-r from-blue-600/10 to-purple-600/10 p-8 text-center sm:p-12'
 				>
 					<h3 className='text-2xl font-bold sm:text-3xl'>
 						Let's Build Something Great Together
