@@ -1,9 +1,8 @@
 const express = require('express')
 const Home = require('../../models/Home')
 const auth = require('../../middleware/auth')
-const multer = require('multer')
+const { upload, saveFile } = require('../../middleware/gridfs')
 const path = require('path')
-const fs = require('fs')
 
 const router = express.Router()
 
@@ -117,48 +116,56 @@ router.get('/', async (req, res) => {
 })
 
 // UPLOAD AND AUTOMATICALLY SAVE PROFILE IMAGE
+
+// UPLOAD PROFILE IMAGE TO MONGODB GRIDFS
 router.post(
 	'/upload-image',
 	auth,
 	(req, res, next) => {
 		upload.single('profileImage')(req, res, error => {
 			if (error) {
-				console.error('Multer Upload Error:', error)
-
-				if (error instanceof multer.MulterError) {
-					if (error.code === 'LIMIT_FILE_SIZE') {
-						return res.status(400).json({
-							msg: 'Image size must be less than 5 MB.'
-						})
-					}
-				}
-
 				return res.status(400).json({
 					msg: error.message || 'Image upload failed.'
 				})
 			}
-
 			next()
 		})
 	},
 	async (req, res) => {
-		let uploadedPath = null
-
 		try {
 			if (!req.file) {
 				return res.status(400).json({
-					msg: 'Please select an image to upload.'
+					msg: 'Please select a profile image.'
 				})
 			}
 
-			uploadedPath = req.file.path
+			const extension = path.extname(req.file.originalname).toLowerCase()
+			const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+			const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
 
-			const imageUrl = `/upload/home/${req.file.filename}`
+			if (
+				!allowedTypes.includes(req.file.mimetype) ||
+				!allowedExtensions.includes(extension)
+			) {
+				return res.status(400).json({
+					msg: 'Only JPG, JPEG, PNG and WEBP images are allowed.'
+				})
+			}
 
-			// FIND EXISTING HOME DOCUMENT
+			const fileId = await saveFile(
+				req.file.buffer,
+				`profile-${Date.now()}${extension}`,
+				req.file.mimetype,
+				{
+					type: 'profileImage',
+					originalName: req.file.originalname
+				}
+			)
+
+			const imageUrl = `/api/files/${fileId}`
+
 			let home = await Home.findOne()
 
-			// CREATE OR UPDATE HOME DOCUMENT
 			if (!home) {
 				home = new Home({
 					...defaultHome,
@@ -168,27 +175,15 @@ router.post(
 				home.profileImage = imageUrl
 			}
 
-			// SAVE IMAGE URL IN MONGODB
 			await home.save()
 
-			console.log('Profile image saved:', imageUrl)
-
 			return res.status(200).json({
-				msg: 'Profile image uploaded and saved successfully!',
+				msg: 'Profile image uploaded successfully.',
 				imageUrl,
 				home
 			})
 		} catch (error) {
-			console.error('Profile Image Upload Error:', error)
-
-			// REMOVE UPLOADED FILE IF DATABASE SAVE FAILS
-			if (uploadedPath && fs.existsSync(uploadedPath)) {
-				try {
-					fs.unlinkSync(uploadedPath)
-				} catch (fileError) {
-					console.error('Uploaded File Cleanup Error:', fileError)
-				}
-			}
+			console.error('GridFS Profile Upload Error:', error)
 
 			return res.status(500).json({
 				msg: 'Unable to save profile image.',

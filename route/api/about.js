@@ -5,6 +5,8 @@ const multer = require('multer')
 const path = require('path')
 const fs = require('fs')
 
+const { upload, saveFile } = require('../../middleware/gridfs')
+
 const router = express.Router()
 
 const uploadDirectory = path.join(__dirname, '../../upload/about')
@@ -152,6 +154,8 @@ router.put('/', auth, async (req, res) => {
 })
 
 // UPLOAD RESUME OR CV
+
+// UPLOAD RESUME OR CV TO MONGODB GRIDFS
 const uploadDocument = (fieldName, urlField) => {
 	return [
 		auth,
@@ -166,44 +170,54 @@ const uploadDocument = (fieldName, urlField) => {
 			})
 		},
 		async (req, res) => {
-			let uploadedPath
-
 			try {
 				if (!req.file) {
-					return res.status(400).json({ msg: 'Please select a PDF file.' })
+					return res.status(400).json({
+						msg: 'Please select a PDF file.'
+					})
 				}
 
-				uploadedPath = req.file.path
+				const extension = path.extname(req.file.originalname).toLowerCase()
 
-				const fileUrl = `/upload/about/${req.file.filename}`
+				if (req.file.mimetype !== 'application/pdf' || extension !== '.pdf') {
+					return res.status(400).json({
+						msg: 'Only PDF files are allowed.'
+					})
+				}
 
-				const about = await About.findOneAndUpdate(
-					{},
+				const fileId = await saveFile(
+					req.file.buffer,
+					`${fieldName}-${Date.now()}.pdf`,
+					'application/pdf',
 					{
-						$set: {
-							[urlField]: fileUrl
-						}
-					},
-					{
-						new: true,
-						upsert: true,
-						setDefaultsOnInsert: true
+						type: fieldName,
+						originalName: req.file.originalname
 					}
 				)
 
-				res.status(200).json({
+				const fileUrl = `/api/files/${fileId}`
+
+				let about = await About.findOne()
+
+				if (!about) {
+					about = new About(defaultAbout)
+				}
+
+				about[urlField] = fileUrl
+				await about.save()
+
+				return res.status(200).json({
 					msg: `${fieldName === 'resume' ? 'Resume' : 'CV'} uploaded successfully.`,
 					url: fileUrl,
 					about
 				})
 			} catch (error) {
-				console.error('Document Upload Error:', error)
+				console.error('GridFS PDF Upload Error:', error)
 
-				if (uploadedPath && fs.existsSync(uploadedPath)) {
-					fs.unlinkSync(uploadedPath)
-				}
-
-				res.status(500).json({ msg: 'Unable to upload document.' })
+				return res.status(500).json({
+					msg: 'Unable to upload PDF.',
+					error: error.message
+				})
 			}
 		}
 	]

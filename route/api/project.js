@@ -1,10 +1,9 @@
 const express = require('express')
 const Project = require('../../models/Project')
-const multer = require('multer')
 const auth = require('../../middleware/auth')
 const mongoose = require('mongoose')
 const path = require('path')
-const fs = require('fs')
+const { upload, saveFile } = require('../../middleware/gridfs')
 
 const router = express.Router()
 
@@ -38,40 +37,81 @@ const upload = multer({
 })
 
 // ADD PROJECT
-router.post('/', auth, upload.single('image'), async (req, res) => {
-	try {
-		if (!req.file) {
-			return res.status(400).json({
+
+// ADD PROJECT
+router.post(
+	'/',
+	auth,
+	(req, res, next) => {
+		upload.single('image')(req, res, error => {
+			if (error) {
+				return res.status(400).json({
+					success: false,
+					msg: error.message || 'Image upload failed.'
+				})
+			}
+			next()
+		})
+	},
+	async (req, res) => {
+		try {
+			if (!req.file) {
+				return res.status(400).json({
+					success: false,
+					msg: 'Image is required.'
+				})
+			}
+
+			const extension = path.extname(req.file.originalname).toLowerCase()
+			const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+			const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
+
+			if (
+				!allowedTypes.includes(req.file.mimetype) ||
+				!allowedExtensions.includes(extension)
+			) {
+				return res.status(400).json({
+					success: false,
+					msg: 'Only JPG, JPEG, PNG and WEBP images are allowed.'
+				})
+			}
+
+			const fileId = await saveFile(
+				req.file.buffer,
+				`project-${Date.now()}${extension}`,
+				req.file.mimetype,
+				{
+					type: 'projectImage',
+					originalName: req.file.originalname
+				}
+			)
+
+			const project = new Project({
+				title: req.body.title,
+				description: req.body.description,
+				image: `/api/files/${fileId}`,
+				category: req.body.category,
+				techstack: req.body.techstack,
+				githublink: req.body.githublink,
+				livelink: req.body.livelink
+			})
+
+			await project.save()
+
+			return res.status(201).json({
+				success: true,
+				project
+			})
+		} catch (error) {
+			console.error('ADD PROJECT ERROR:', error)
+
+			return res.status(500).json({
 				success: false,
-				msg: 'Image is required'
+				msg: 'Unable to add project.'
 			})
 		}
-
-		const project = new Project({
-			title: req.body.title,
-			description: req.body.description,
-			image: `/upload/${req.file.filename}`,
-			category: req.body.category,
-			techstack: req.body.techstack,
-			githublink: req.body.githublink,
-			livelink: req.body.livelink
-		})
-
-		await project.save()
-
-		return res.status(201).json({
-			success: true,
-			project
-		})
-	} catch (err) {
-		console.error('ADD PROJECT ERROR:', err)
-
-		return res.status(500).json({
-			success: false,
-			msg: 'Unable to add project'
-		})
 	}
-})
+)
 
 // GET ALL PROJECTS
 router.get('/', async (req, res) => {
