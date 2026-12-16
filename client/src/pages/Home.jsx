@@ -70,19 +70,47 @@ const defaultHome = {
 	floatingSubtitle: 'Ready to grow and contribute.'
 }
 
+// Convert backend image paths into complete URLs
+const getImageUrl = imagePath => {
+	if (!imagePath) return a1
+
+	if (/^https?:\/\//i.test(imagePath)) {
+		return imagePath
+	}
+
+	const baseURL =
+		API.defaults.baseURL || 'https://portfolio-website1-ejud.onrender.com/api'
+
+	const backendURL = baseURL.replace(/\/api\/?$/, '').replace(/\/$/, '')
+
+	return `${backendURL}/${imagePath.replace(/^\/+/, '')}`
+}
+
 const Home = () => {
 	const [home, setHome] = useState(defaultHome)
+	const [imageError, setImageError] = useState(false)
+	const [loading, setLoading] = useState(true)
 
 	useEffect(() => {
 		let isMounted = true
 
 		const fetchHome = async () => {
 			try {
-				const response = await API.get('/home')
+				const response = await API.get('/home', {
+					params: {
+						_updated: Date.now()
+					}
+				})
 
 				if (!isMounted) return
 
-				const data = response.data?.home || response.data
+				const responseData = response.data
+
+				const data =
+					responseData?.home ||
+					responseData?.data?.home ||
+					responseData?.data ||
+					responseData
 
 				if (data && typeof data === 'object') {
 					setHome({
@@ -94,7 +122,14 @@ const Home = () => {
 					})
 				}
 			} catch (error) {
-				console.error('Unable to load homepage content:', error)
+				console.error(
+					'Unable to load homepage content:',
+					error.response?.data || error.message
+				)
+			} finally {
+				if (isMounted) {
+					setLoading(false)
+				}
 			}
 		}
 
@@ -105,7 +140,7 @@ const Home = () => {
 		}
 	}, [])
 
-	const profileImage = home.profileImage || a1
+	const profileImage = imageError ? a1 : getImageUrl(home.profileImage)
 
 	return (
 		<main
@@ -114,7 +149,6 @@ const Home = () => {
 		>
 			{/* HERO SECTION */}
 			<section className='relative isolate flex min-h-[calc(100vh-72px)] items-center px-5 py-20 sm:px-8 lg:px-10'>
-				{/* BACKGROUND DECORATION */}
 				<div className='pointer-events-none absolute inset-0 -z-10 overflow-hidden'>
 					<div className='absolute -right-40 top-10 h-112.5 w-112.5 rounded-full bg-indigo-500/10 blur-[120px]' />
 					<div className='absolute -left-40 bottom-0 h-87.5 w-87.5 rounded-full bg-blue-500/10 blur-[110px]' />
@@ -217,12 +251,10 @@ const Home = () => {
 
 							<div className='relative overflow-hidden rounded-[2rem] border border-slate-200 bg-gradient-to-br from-indigo-100 via-white to-blue-100 p-3 shadow-2xl shadow-indigo-900/10 dark:border-white/10 dark:from-indigo-950 dark:via-[#111a2e] dark:to-blue-950'>
 								<img
+									key={profileImage}
 									src={profileImage}
 									alt={`${home.firstName} ${home.lastName} - ${home.role}`}
-									onError={event => {
-										event.currentTarget.onerror = null
-										event.currentTarget.src = a1
-									}}
+									onError={() => setImageError(true)}
 									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
 									loading='eager'
 								/>
@@ -245,12 +277,10 @@ const Home = () => {
 								</div>
 							</div>
 
-							{/* FLOATING CODE ICON */}
 							<div className='absolute -right-5 top-12 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sm:-right-8'>
 								<FaCode size={23} />
 							</div>
 
-							{/* OPPORTUNITY CARD */}
 							<div className='absolute -left-5 bottom-24 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl dark:border-white/10 dark:bg-[#111a2e] sm:-left-10'>
 								<p className='text-xs font-semibold text-slate-800 dark:text-white'>
 									{home.floatingTitle}
@@ -286,65 +316,20 @@ const Home = () => {
 
 			{/* PAGE SECTIONS */}
 			<div className='relative'>
-				<motion.section
-					className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
-					variants={sectionVariant}
-					initial='hidden'
-					whileInView='visible'
-					viewport={{ once: true, amount: 0.12 }}
-				>
-					<About />
-				</motion.section>
-
-				<motion.section
-					className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
-					variants={sectionVariant}
-					initial='hidden'
-					whileInView='visible'
-					viewport={{ once: true, amount: 0.12 }}
-				>
-					<Skills />
-				</motion.section>
-
-				<motion.section
-					className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
-					variants={sectionVariant}
-					initial='hidden'
-					whileInView='visible'
-					viewport={{ once: true, amount: 0.12 }}
-				>
-					<Project />
-				</motion.section>
-
-				<motion.section
-					className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
-					variants={sectionVariant}
-					initial='hidden'
-					whileInView='visible'
-					viewport={{ once: true, amount: 0.12 }}
-				>
-					<Service />
-				</motion.section>
-
-				<motion.section
-					className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
-					variants={sectionVariant}
-					initial='hidden'
-					whileInView='visible'
-					viewport={{ once: true, amount: 0.12 }}
-				>
-					<Education />
-				</motion.section>
-
-				<motion.section
-					className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
-					variants={sectionVariant}
-					initial='hidden'
-					whileInView='visible'
-					viewport={{ once: true, amount: 0.12 }}
-				>
-					<Contact />
-				</motion.section>
+				{[About, Skills, Project, Service, Education, Contact].map(
+					(Section, index) => (
+						<motion.section
+							key={index}
+							className='mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28'
+							variants={sectionVariant}
+							initial='hidden'
+							whileInView='visible'
+							viewport={{ once: true, amount: 0.12 }}
+						>
+							<Section />
+						</motion.section>
+					)
+				)}
 			</div>
 
 			{/* BACK TO TOP */}
