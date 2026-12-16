@@ -1,4 +1,4 @@
-import { ArrowRight, Bars3, Code2, X } from 'lucide-react'
+import { ArrowRight, Code2, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
@@ -112,7 +112,7 @@ const Navbar = () => {
 						aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
 						aria-expanded={open}
 					>
-						{open ? <X size={19} /> : <Bars3 size={19} />}
+						{open ? <X size={19} /> : <Menu size={19} />}
 					</button>
 				</div>
 			</nav>
