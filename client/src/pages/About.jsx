@@ -40,6 +40,7 @@ const getDocumentUrl = filePath => {
 const About = () => {
 	const [about, setAbout] = useState(defaultAbout)
 	const [loading, setLoading] = useState(true)
+	const [downloading, setDownloading] = useState('')
 
 	useEffect(() => {
 		let active = true
@@ -69,9 +70,52 @@ const About = () => {
 		}
 	}, [])
 
-	// Document URLs must be calculated inside the component.
 	const resumeUrl = getDocumentUrl(about.resumeUrl)
 	const cvUrl = getDocumentUrl(about.cvUrl)
+
+	// DOWNLOAD PDF FROM MONGODB GRIDFS
+	const downloadDocument = async (fileUrl, fileName, type) => {
+		if (!fileUrl) {
+			alert('Document is not available.')
+			return
+		}
+
+		try {
+			setDownloading(type)
+
+			const downloadUrl = new URL(fileUrl)
+			downloadUrl.searchParams.set('download', '1')
+
+			const response = await fetch(downloadUrl.toString())
+
+			if (!response.ok) {
+				throw new Error(`Download failed: ${response.status}`)
+			}
+
+			const blob = await response.blob()
+
+			if (blob.type.includes('application/json')) {
+				throw new Error('Server returned an error instead of a PDF.')
+			}
+
+			const blobUrl = window.URL.createObjectURL(blob)
+			const link = document.createElement('a')
+
+			link.href = blobUrl
+			link.download = fileName
+
+			document.body.appendChild(link)
+			link.click()
+			link.remove()
+
+			window.URL.revokeObjectURL(blobUrl)
+		} catch (error) {
+			console.error('PDF Download Error:', error)
+			alert('Unable to download the PDF. Please try again.')
+		} finally {
+			setDownloading('')
+		}
+	}
 
 	const infoItems = [
 		{
@@ -189,27 +233,50 @@ const About = () => {
 
 							<div className='mt-9 flex flex-wrap gap-4'>
 								{resumeUrl && (
-									<a
-										href={resumeUrl}
-										target='_blank'
-										rel='noopener noreferrer'
-										className='inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500'
-									>
-										<FaFilePdf />
-										View Resume
-										<FaExternalLinkAlt className='text-xs' />
-									</a>
+									<>
+										<a
+											href={resumeUrl}
+											target='_blank'
+											rel='noopener noreferrer'
+											className='inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500'
+										>
+											<FaFilePdf />
+											View Resume
+											<FaExternalLinkAlt className='text-xs' />
+										</a>
+
+										<button
+											type='button'
+											disabled={downloading === 'resume'}
+											onClick={() =>
+												downloadDocument(
+													resumeUrl,
+													'Aryan_Jinjariya_Resume.pdf',
+													'resume'
+												)
+											}
+											className='inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 font-semibold text-white transition hover:border-blue-400 hover:bg-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50'
+										>
+											<FaDownload />
+											{downloading === 'resume'
+												? 'Downloading...'
+												: 'Download Resume'}
+										</button>
+									</>
 								)}
 
 								{cvUrl && (
-									<a
-										href={`${cvUrl}${cvUrl.includes('?') ? '&' : '?'}download=1`}
-										download='Aryan_Jinjariya_CV.pdf'
-										className='inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 font-semibold text-white transition hover:border-blue-400 hover:bg-blue-500/10'
+									<button
+										type='button'
+										disabled={downloading === 'cv'}
+										onClick={() =>
+											downloadDocument(cvUrl, 'Aryan_Jinjariya_CV.pdf', 'cv')
+										}
+										className='inline-flex items-center gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 px-6 py-3 font-semibold text-white transition hover:bg-purple-500/20 disabled:cursor-not-allowed disabled:opacity-50'
 									>
 										<FaDownload />
-										Download CV
-									</a>
+										{downloading === 'cv' ? 'Downloading...' : 'Download CV'}
+									</button>
 								)}
 
 								{!loading && !resumeUrl && !cvUrl && (
