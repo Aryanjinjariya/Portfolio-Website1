@@ -1,4 +1,12 @@
-import { ArrowLeft, RefreshCw, Save, UserRound } from 'lucide-react'
+import {
+	ArrowLeft,
+	ExternalLink,
+	FileText,
+	FileUp,
+	RefreshCw,
+	Save,
+	UserRound
+} from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import API from '../api/axios'
@@ -26,7 +34,9 @@ const initialData = {
 	highlights: [],
 	ctaTitle: '',
 	ctaDescription: '',
-	ctaButtonText: ''
+	ctaButtonText: '',
+	resumeUrl: '',
+	cvUrl: ''
 }
 
 const inputClass =
@@ -34,7 +44,6 @@ const inputClass =
 
 const textareaClass = `${inputClass} min-h-28 resize-y`
 
-// Keep these components outside AdminAbout to prevent input remounting.
 const Field = ({ label, value, onChange, multiline = false, rows = 4 }) => (
 	<label className='block min-w-0'>
 		<span className='text-sm font-semibold text-slate-700 dark:text-slate-300'>
@@ -101,6 +110,135 @@ const parseHighlights = value =>
 		})
 		.filter(item => item.title || item.description)
 
+// Convert backend file path into a complete URL.
+const getDocumentUrl = filePath => {
+	if (!filePath) return ''
+
+	if (filePath.startsWith('http')) {
+		return filePath
+	}
+
+	const baseURL = (API.defaults.baseURL || '').replace(/\/api\/?$/, '')
+	return `${baseURL}${filePath.startsWith('/') ? filePath : `/${filePath}`}`
+}
+
+const DocumentUploadCard = ({
+	title,
+	description,
+	fileUrl,
+	selectedFile,
+	onFileChange,
+	onUpload,
+	uploading,
+	color = 'indigo'
+}) => {
+	const colors = {
+		indigo: {
+			icon: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+			button: 'bg-indigo-600 hover:bg-indigo-700',
+			link: 'text-indigo-600 dark:text-indigo-400',
+			file: 'file:bg-indigo-50 file:text-indigo-700'
+		},
+		purple: {
+			icon: 'bg-purple-100 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
+			button: 'bg-purple-600 hover:bg-purple-700',
+			link: 'text-purple-600 dark:text-purple-400',
+			file: 'file:bg-purple-50 file:text-purple-700'
+		}
+	}
+
+	const theme = colors[color]
+
+	return (
+		<div className='rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900/60'>
+			<div className='mb-5 flex items-center gap-3'>
+				<div
+					className={`flex h-12 w-12 items-center justify-center rounded-xl ${theme.icon}`}
+				>
+					<FileText size={23} />
+				</div>
+
+				<div>
+					<h3 className='font-bold text-slate-900 dark:text-white'>{title}</h3>
+					<p className='mt-1 text-xs text-slate-500 dark:text-slate-400'>
+						{description}
+					</p>
+				</div>
+			</div>
+
+			<div className='mb-4 rounded-xl border border-dashed border-slate-300 bg-white p-4 dark:border-slate-700 dark:bg-[#101827]'>
+				{fileUrl ? (
+					<div className='flex items-center gap-3'>
+						<FileText size={25} className={theme.link} />
+
+						<div className='min-w-0 flex-1'>
+							<p className='text-sm font-semibold text-slate-800 dark:text-white'>
+								PDF uploaded
+							</p>
+							<p className='text-xs text-emerald-600 dark:text-emerald-400'>
+								Current document available
+							</p>
+						</div>
+
+						<a
+							href={getDocumentUrl(fileUrl)}
+							target='_blank'
+							rel='noreferrer'
+							title='Preview PDF'
+							className={`rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-800 ${theme.link}`}
+						>
+							<ExternalLink size={18} />
+						</a>
+					</div>
+				) : (
+					<div className='py-2 text-center'>
+						<FileText size={30} className='mx-auto mb-2 text-slate-400' />
+						<p className='text-sm font-medium text-slate-600 dark:text-slate-300'>
+							No PDF uploaded yet
+						</p>
+					</div>
+				)}
+			</div>
+
+			<label className='mb-3 block text-sm font-semibold text-slate-700 dark:text-slate-300'>
+				Choose PDF File
+			</label>
+
+			<input
+				type='file'
+				accept='.pdf,application/pdf'
+				onChange={event => onFileChange(event.target.files?.[0] || null)}
+				className={`block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:font-semibold ${theme.file} dark:text-slate-300`}
+			/>
+
+			{selectedFile && (
+				<p className='mt-2 truncate text-xs text-slate-500'>
+					Selected: {selectedFile.name}
+				</p>
+			)}
+
+			<button
+				type='button'
+				disabled={!selectedFile || uploading}
+				onClick={onUpload}
+				className={`mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${theme.button}`}
+			>
+				{uploading ? (
+					<>
+						<RefreshCw size={16} className='animate-spin' />
+						Uploading...
+					</>
+				) : (
+					<>
+						<FileUp size={17} />
+						{fileUrl ? 'Replace PDF' : 'Upload PDF'}
+					</>
+				)}
+			</button>
+		</div>
+	)
+}
+
 const AdminAbout = () => {
 	const navigate = useNavigate()
 
@@ -110,6 +248,11 @@ const AdminAbout = () => {
 	const [error, setError] = useState('')
 	const [success, setSuccess] = useState('')
 
+	const [resumeFile, setResumeFile] = useState(null)
+	const [cvFile, setCvFile] = useState(null)
+	const [uploadingResume, setUploadingResume] = useState(false)
+	const [uploadingCv, setUploadingCv] = useState(false)
+
 	const fetchAbout = useCallback(async () => {
 		setLoading(true)
 		setError('')
@@ -117,8 +260,6 @@ const AdminAbout = () => {
 
 		try {
 			const response = await API.get('/about')
-
-			// Supports both { about: {...} } and direct object responses.
 			const aboutData = response.data?.about || response.data
 
 			if (!aboutData || typeof aboutData !== 'object') {
@@ -141,7 +282,7 @@ const AdminAbout = () => {
 		} catch (err) {
 			console.error('Fetch About Error:', err)
 
-			if (err.response?.status === 401 || err.response?.status === 403) {
+			if ([401, 403].includes(err.response?.status)) {
 				localStorage.removeItem('token')
 				navigate('/admin-login', { replace: true })
 				return
@@ -176,6 +317,7 @@ const AdminAbout = () => {
 		}))
 	}
 
+	// SAVE ABOUT TEXT
 	const saveAbout = async event => {
 		event.preventDefault()
 
@@ -207,10 +349,10 @@ const AdminAbout = () => {
 			const updatedAbout = response.data?.about || response.data
 
 			if (updatedAbout && typeof updatedAbout === 'object') {
-				setForm({
-					...initialData,
+				setForm(previous => ({
+					...previous,
 					...updatedAbout
-				})
+				}))
 			}
 
 			setSuccess(
@@ -219,7 +361,7 @@ const AdminAbout = () => {
 		} catch (err) {
 			console.error('Save About Error:', err)
 
-			if (err.response?.status === 401 || err.response?.status === 403) {
+			if ([401, 403].includes(err.response?.status)) {
 				localStorage.removeItem('token')
 				navigate('/admin-login', { replace: true })
 				return
@@ -232,6 +374,98 @@ const AdminAbout = () => {
 			)
 		} finally {
 			setSaving(false)
+		}
+	}
+
+	// UPLOAD RESUME OR CV
+	const uploadDocument = async type => {
+		const isResume = type === 'resume'
+		const file = isResume ? resumeFile : cvFile
+
+		if (!file) {
+			setError(`Please select a ${type.toUpperCase()} PDF file.`)
+			return
+		}
+
+		if (
+			file.type !== 'application/pdf' ||
+			!file.name.toLowerCase().endsWith('.pdf')
+		) {
+			setError('Only PDF files are allowed.')
+			return
+		}
+
+		if (file.size > 10 * 1024 * 1024) {
+			setError('PDF file size must not exceed 10 MB.')
+			return
+		}
+
+		const token = localStorage.getItem('token')
+
+		if (!token) {
+			navigate('/admin-login', { replace: true })
+			return
+		}
+
+		if (isResume) {
+			setUploadingResume(true)
+		} else {
+			setUploadingCv(true)
+		}
+
+		setError('')
+		setSuccess('')
+
+		try {
+			const formData = new FormData()
+			formData.append(type, file)
+
+			const response = await API.post(`/about/upload/${type}`, formData, {
+				headers: {
+					'x-auth-token': token
+				}
+			})
+
+			const updatedAbout = response.data?.about
+
+			setForm(previous => ({
+				...previous,
+				...(updatedAbout || {}),
+				[isResume ? 'resumeUrl' : 'cvUrl']:
+					updatedAbout?.[isResume ? 'resumeUrl' : 'cvUrl'] ||
+					response.data?.url ||
+					previous[isResume ? 'resumeUrl' : 'cvUrl']
+			}))
+
+			if (isResume) {
+				setResumeFile(null)
+			} else {
+				setCvFile(null)
+			}
+
+			setSuccess(
+				response.data?.msg || `${type.toUpperCase()} uploaded successfully.`
+			)
+		} catch (err) {
+			console.error(`${type} Upload Error:`, err)
+
+			if ([401, 403].includes(err.response?.status)) {
+				localStorage.removeItem('token')
+				navigate('/admin-login', { replace: true })
+				return
+			}
+
+			setError(
+				err.response?.data?.msg ||
+					err.response?.data?.message ||
+					`Unable to upload ${type.toUpperCase()}.`
+			)
+		} finally {
+			if (isResume) {
+				setUploadingResume(false)
+			} else {
+				setUploadingCv(false)
+			}
 		}
 	}
 
@@ -269,7 +503,7 @@ const AdminAbout = () => {
 								</h1>
 
 								<p className='mt-1 text-sm text-slate-500 dark:text-slate-400'>
-									Manage the content displayed on your portfolio About page.
+									Manage your public portfolio About page, Resume and CV.
 								</p>
 							</div>
 						</div>
@@ -278,7 +512,7 @@ const AdminAbout = () => {
 					<button
 						type='button'
 						onClick={fetchAbout}
-						disabled={loading || saving}
+						disabled={saving || uploadingResume || uploadingCv}
 						className='inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
 					>
 						<RefreshCw size={16} />
@@ -360,7 +594,7 @@ const AdminAbout = () => {
 					{/* QUICK INFORMATION */}
 					<Section
 						title='Quick Information'
-						description='One item per line, using Label | Value. Example: Name | Aryan Jinjariya'
+						description='One item per line, using Label | Value.'
 					>
 						<div className='md:col-span-2'>
 							<Field
@@ -511,11 +745,41 @@ const AdminAbout = () => {
 						</div>
 					</Section>
 
+					{/* RESUME AND CV MANAGEMENT */}
+					<Section
+						title='Resume & CV Management'
+						description='Upload or replace your PDF documents. Maximum file size is 10 MB per document.'
+					>
+						<div className='md:col-span-2 grid gap-6 md:grid-cols-2'>
+							<DocumentUploadCard
+								title='Resume PDF'
+								description='Used by the public View Resume button.'
+								fileUrl={form.resumeUrl}
+								selectedFile={resumeFile}
+								onFileChange={setResumeFile}
+								onUpload={() => uploadDocument('resume')}
+								uploading={uploadingResume}
+								color='indigo'
+							/>
+
+							<DocumentUploadCard
+								title='CV PDF'
+								description='Used by the public Download CV button.'
+								fileUrl={form.cvUrl}
+								selectedFile={cvFile}
+								onFileChange={setCvFile}
+								onUpload={() => uploadDocument('cv')}
+								uploading={uploadingCv}
+								color='purple'
+							/>
+						</div>
+					</Section>
+
 					{/* SAVE BUTTON */}
 					<div className='sticky bottom-4 flex justify-end rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-[#101827]/95'>
 						<button
 							type='submit'
-							disabled={saving}
+							disabled={saving || uploadingResume || uploadingCv}
 							className='inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-7 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60'
 						>
 							<Save size={18} />

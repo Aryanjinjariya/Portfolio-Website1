@@ -46,7 +46,11 @@ const AboutSchema = new mongoose.Schema(
 
 		ctaTitle: { type: String, default: "Let's Build Something Great" },
 		ctaDescription: { type: String, default: '' },
-		ctaButtonText: { type: String, default: 'Get in Touch' }
+		ctaButtonText: { type: String, default: 'Get in Touch' },
+
+		// Uploaded PDF URLs
+		resumeUrl: { type: String, default: '' },
+		cvUrl: { type: String, default: '' }
 	},
 	{ timestamps: true }
 )

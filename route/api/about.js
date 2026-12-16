@@ -1,8 +1,46 @@
 const express = require('express')
 const About = require('../../models/About')
 const auth = require('../../middleware/auth')
+const multer = require('multer')
+const path = require('path')
+const fs = require('fs')
 
 const router = express.Router()
+
+const uploadDirectory = path.join(__dirname, '../../upload/about')
+
+if (!fs.existsSync(uploadDirectory)) {
+	fs.mkdirSync(uploadDirectory, { recursive: true })
+}
+
+const storage = multer.diskStorage({
+	destination: (req, file, cb) => {
+		cb(null, uploadDirectory)
+	},
+	filename: (req, file, cb) => {
+		const extension = path.extname(file.originalname).toLowerCase()
+		const fileName = `${file.fieldname}-${Date.now()}${extension}`
+		cb(null, fileName)
+	}
+})
+
+const fileFilter = (req, file, cb) => {
+	const extension = path.extname(file.originalname).toLowerCase()
+
+	if (file.mimetype === 'application/pdf' && extension === '.pdf') {
+		return cb(null, true)
+	}
+
+	cb(new Error('Only PDF files are allowed.'))
+}
+
+const upload = multer({
+	storage,
+	fileFilter,
+	limits: {
+		fileSize: 10 * 1024 * 1024
+	}
+})
 
 const defaultAbout = {
 	eyebrow: 'Get to know me',
@@ -58,11 +96,14 @@ const defaultAbout = {
 	ctaTitle: "Let's Build Something Great",
 	ctaDescription:
 		"I'm interested in opportunities where I can contribute my development skills, learn from a team, and build meaningful software.",
-	ctaButtonText: 'Get in Touch'
+	ctaButtonText: 'Get in Touch',
+	resumeUrl: '',
+	cvUrl: ''
 }
 
 const allowedFields = Object.keys(defaultAbout)
 
+// GET ABOUT
 router.get('/', async (req, res) => {
 	try {
 		let about = await About.findOne()
@@ -78,6 +119,7 @@ router.get('/', async (req, res) => {
 	}
 })
 
+// UPDATE ABOUT TEXT
 router.put('/', auth, async (req, res) => {
 	try {
 		const updates = {}
@@ -107,6 +149,75 @@ router.put('/', auth, async (req, res) => {
 		console.error('Update About Error:', error)
 		res.status(500).json({ msg: 'Unable to update About information.' })
 	}
+})
+
+// UPLOAD RESUME OR CV
+const uploadDocument = (fieldName, urlField) => {
+	return [
+		auth,
+		(req, res, next) => {
+			upload.single(fieldName)(req, res, error => {
+				if (error) {
+					return res.status(400).json({
+						msg: error.message || 'PDF upload failed.'
+					})
+				}
+				next()
+			})
+		},
+		async (req, res) => {
+			let uploadedPath
+
+			try {
+				if (!req.file) {
+					return res.status(400).json({ msg: 'Please select a PDF file.' })
+				}
+
+				uploadedPath = req.file.path
+
+				const fileUrl = `/upload/about/${req.file.filename}`
+
+				const about = await About.findOneAndUpdate(
+					{},
+					{
+						$set: {
+							[urlField]: fileUrl
+						}
+					},
+					{
+						new: true,
+						upsert: true,
+						setDefaultsOnInsert: true
+					}
+				)
+
+				res.status(200).json({
+					msg: `${fieldName === 'resume' ? 'Resume' : 'CV'} uploaded successfully.`,
+					url: fileUrl,
+					about
+				})
+			} catch (error) {
+				console.error('Document Upload Error:', error)
+
+				if (uploadedPath && fs.existsSync(uploadedPath)) {
+					fs.unlinkSync(uploadedPath)
+				}
+
+				res.status(500).json({ msg: 'Unable to upload document.' })
+			}
+		}
+	]
+}
+
+router.post('/upload/resume', ...uploadDocument('resume', 'resumeUrl'))
+router.post('/upload/cv', ...uploadDocument('cv', 'cvUrl'))
+
+// HANDLE MULTER ERRORS
+router.use((error, req, res, next) => {
+	console.error('About Route Error:', error)
+	res.status(400).json({
+		msg: error.message || 'Something went wrong.'
+	})
 })
 
 module.exports = router

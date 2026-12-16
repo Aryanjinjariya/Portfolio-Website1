@@ -58,7 +58,7 @@ const Home = () => {
 					>
 						<div className='mb-7 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold tracking-wide text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-300'>
 							<span className='h-2 w-2 animate-pulse rounded-full bg-emerald-500' />
-							FULL-STACK WEB DEVELOPER
+							Junior Software Developer | MERN Stack | React.js | Node.js
 						</div>
 
 						<p className='mb-3 text-lg font-medium text-slate-500 dark:text-slate-400'>
