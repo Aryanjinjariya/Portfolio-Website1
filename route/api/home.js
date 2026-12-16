@@ -1,12 +1,11 @@
 const express = require('express')
 const Home = require('../../models/Home')
 const auth = require('../../middleware/auth')
-const { upload, saveFile } = require('../../middleware/gridfs')
 const path = require('path')
+const { upload, saveFile, deleteFile } = require('../../middleware/gridfs')
 
 const router = express.Router()
 
-// DEFAULT HOME CONTENT
 const defaultHome = {
 	eyebrow: 'Junior Software Developer',
 	greeting: "Hello, I'm",
@@ -47,53 +46,12 @@ const defaultHome = {
 
 const allowedFields = Object.keys(defaultHome)
 
-// IMAGE UPLOAD DIRECTORY
-const uploadDirectory = path.join(__dirname, '../../upload/home')
+const getSafeImageId = imageUrl => {
+	if (!imageUrl) return null
 
-if (!fs.existsSync(uploadDirectory)) {
-	fs.mkdirSync(uploadDirectory, { recursive: true })
+	const match = String(imageUrl).match(/^\/api\/files\/([a-f\d]{24})$/i)
+	return match ? match[1] : null
 }
-
-// MULTER STORAGE
-const storage = multer.diskStorage({
-	destination: (req, file, cb) => {
-		cb(null, uploadDirectory)
-	},
-	filename: (req, file, cb) => {
-		const extension = path.extname(file.originalname).toLowerCase()
-
-		const filename = `profile-${Date.now()}-${Math.round(
-			Math.random() * 1e9
-		)}${extension}`
-
-		cb(null, filename)
-	}
-})
-
-// IMAGE VALIDATION
-const fileFilter = (req, file, cb) => {
-	const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-	const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
-
-	const extension = path.extname(file.originalname).toLowerCase()
-
-	if (
-		allowedTypes.includes(file.mimetype) &&
-		allowedExtensions.includes(extension)
-	) {
-		return cb(null, true)
-	}
-
-	cb(new Error('Only JPG, JPEG, PNG and WEBP images are allowed.'))
-}
-
-const upload = multer({
-	storage,
-	fileFilter,
-	limits: {
-		fileSize: 5 * 1024 * 1024
-	}
-})
 
 // GET HOME
 router.get('/', async (req, res) => {
@@ -104,20 +62,17 @@ router.get('/', async (req, res) => {
 			home = await Home.create(defaultHome)
 		}
 
-		res.status(200).json(home)
+		return res.status(200).json(home)
 	} catch (error) {
 		console.error('Get Home Error:', error)
 
-		res.status(500).json({
-			msg: 'Unable to fetch Home information.',
-			error: error.message
+		return res.status(500).json({
+			msg: 'Unable to fetch Home information.'
 		})
 	}
 })
 
-// UPLOAD AND AUTOMATICALLY SAVE PROFILE IMAGE
-
-// UPLOAD PROFILE IMAGE TO MONGODB GRIDFS
+// UPLOAD PROFILE IMAGE TO GRIDFS
 router.post(
 	'/upload-image',
 	auth,
@@ -128,10 +83,13 @@ router.post(
 					msg: error.message || 'Image upload failed.'
 				})
 			}
+
 			next()
 		})
 	},
 	async (req, res) => {
+		let newFileId = null
+
 		try {
 			if (!req.file) {
 				return res.status(400).json({
@@ -152,7 +110,10 @@ router.post(
 				})
 			}
 
-			const fileId = await saveFile(
+			const home = await Home.findOne()
+			const oldFileId = getSafeImageId(home?.profileImage)
+
+			newFileId = await saveFile(
 				req.file.buffer,
 				`profile-${Date.now()}${extension}`,
 				req.file.mimetype,
@@ -162,27 +123,35 @@ router.post(
 				}
 			)
 
-			const imageUrl = `/api/files/${fileId}`
+			const imageUrl = `/api/files/${newFileId}`
 
-			let home = await Home.findOne()
+			let updatedHome
 
 			if (!home) {
-				home = new Home({
+				updatedHome = await Home.create({
 					...defaultHome,
 					profileImage: imageUrl
 				})
 			} else {
 				home.profileImage = imageUrl
+				updatedHome = await home.save()
 			}
 
-			await home.save()
+			// Delete previous GridFS image only after successful update
+			if (oldFileId && oldFileId !== String(newFileId)) {
+				await deleteFile(oldFileId)
+			}
 
 			return res.status(200).json({
 				msg: 'Profile image uploaded successfully.',
 				imageUrl,
-				home
+				home: updatedHome
 			})
 		} catch (error) {
+			if (newFileId) {
+				await deleteFile(newFileId)
+			}
+
 			console.error('GridFS Profile Upload Error:', error)
 
 			return res.status(500).json({

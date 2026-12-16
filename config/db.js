@@ -2,13 +2,21 @@ const mongoose = require('mongoose')
 
 const connectDB = async () => {
 	try {
-		await mongoose.connect(process.env.MONGO_URI)
+		if (!process.env.MONGO_URI) {
+			throw new Error('MONGO_URI is missing from environment variables.')
+		}
 
-		console.log('MongoDB connected')
-	} catch (err) {
-		console.error(err.message)
-		// Exit process with failure
-		process.exit(1)
+		await mongoose.connect(process.env.MONGO_URI, {
+			serverSelectionTimeoutMS: 10000
+		})
+
+		console.log('MongoDB connected successfully')
+		console.log('Database:', mongoose.connection.name)
+
+		return mongoose.connection
+	} catch (error) {
+		console.error('MongoDB connection failed:', error.message)
+		throw error
 	}
 }
 

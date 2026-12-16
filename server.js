@@ -1,19 +1,9 @@
 const express = require('express')
 const connectDB = require('./config/db')
 const cors = require('cors')
-const fs = require('fs')
-const path = require('path')
 require('dotenv').config()
 
 const app = express()
-
-// Database
-connectDB()
-
-// Shared upload directory
-const uploadPath = path.join(__dirname, 'upload')
-
-fs.mkdirSync(uploadPath, { recursive: true })
 
 // Allowed frontend origins
 const allowedOrigins = [
@@ -43,9 +33,6 @@ app.use(
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
-// Serve uploaded images
-app.use('/upload', express.static(uploadPath))
-
 // Routes
 app.use('/api/register-admin', require('./route/api/register-Admin'))
 app.use('/api/login-admin', require('./route/api/login-Admin'))
@@ -58,6 +45,8 @@ app.use('/api/stats-admin', require('./route/api/stats-admin'))
 app.use('/api/password-admin', require('./route/api/password-admin'))
 app.use('/api/about', require('./route/api/about'))
 app.use('/api/home', require('./route/api/home'))
+
+// GridFS file retrieval
 app.use('/api/files', require('./route/api/files'))
 
 // Test route
@@ -65,9 +54,21 @@ app.get('/', (req, res) => {
 	res.send('API is running...')
 })
 
-// Start server
-const PORT = process.env.PORT || 3001
+// Start server only after MongoDB connects
+const startServer = async () => {
+	try {
+		await connectDB()
 
-app.listen(PORT, () => {
-	console.log(`Server is running on port ${PORT}`)
-})
+		const PORT = process.env.PORT || 3001
+
+		app.listen(PORT, () => {
+			console.log(`Server is running on port ${PORT}`)
+			console.log('MongoDB connected. GridFS is ready.')
+		})
+	} catch (error) {
+		console.error('Server startup failed:', error)
+		process.exit(1)
+	}
+}
+
+startServer()

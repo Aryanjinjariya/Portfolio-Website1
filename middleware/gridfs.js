@@ -30,8 +30,8 @@ const upload = multer({
 })
 
 const getBucket = () => {
-	if (!mongoose.connection.db) {
-		throw new Error('MongoDB is not connected.')
+	if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+		throw new Error('MongoDB is not connected. Cannot access GridFS.')
 	}
 
 	return new GridFSBucket(mongoose.connection.db, {

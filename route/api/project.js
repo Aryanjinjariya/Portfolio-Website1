@@ -3,80 +3,201 @@ const Project = require('../../models/Project')
 const auth = require('../../middleware/auth')
 const mongoose = require('mongoose')
 const path = require('path')
-const { upload, saveFile } = require('../../middleware/gridfs')
+const { upload, saveFile, deleteFile } = require('../../middleware/gridfs')
 
 const router = express.Router()
 
-// Use the same upload folder as server.js
-const uploadPath = path.join(__dirname, '../../upload')
+const getImageId = imageUrl => {
+	if (!imageUrl) return null
 
-fs.mkdirSync(uploadPath, { recursive: true })
+	const match = String(imageUrl).match(/^\/api\/files\/([a-f\d]{24})$/i)
+	return match ? match[1] : null
+}
 
-// Image upload configuration
-const storage = multer.diskStorage({
-	destination: (req, file, cb) => {
-		cb(null, uploadPath)
-	},
-	filename: (req, file, cb) => {
-		const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')
-		cb(null, `${Date.now()}-${safeName}`)
-	}
-})
-
-const upload = multer({
-	storage,
-	limits: {
-		fileSize: 5 * 1024 * 1024
-	},
-	fileFilter: (req, file, cb) => {
-		if (file.mimetype.startsWith('image/')) {
-			return cb(null, true)
+const uploadProjectImage = (req, res, next) => {
+	upload.single('image')(req, res, error => {
+		if (error) {
+			return res.status(400).json({
+				success: false,
+				msg: error.message || 'Image upload failed.'
+			})
 		}
-		cb(new Error('Only image files are allowed'))
+
+		next()
+	})
+}
+
+const validateImage = file => {
+	const extension = path.extname(file.originalname).toLowerCase()
+	const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+	const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
+
+	return (
+		allowedTypes.includes(file.mimetype) &&
+		allowedExtensions.includes(extension)
+	)
+}
+
+// ADD PROJECT
+router.post('/', auth, uploadProjectImage, async (req, res) => {
+	let newFileId = null
+
+	try {
+		if (!req.file) {
+			return res.status(400).json({
+				success: false,
+				msg: 'Image is required.'
+			})
+		}
+
+		if (!validateImage(req.file)) {
+			return res.status(400).json({
+				success: false,
+				msg: 'Only JPG, JPEG, PNG and WEBP images are allowed.'
+			})
+		}
+
+		const extension = path.extname(req.file.originalname).toLowerCase()
+
+		newFileId = await saveFile(
+			req.file.buffer,
+			`project-${Date.now()}${extension}`,
+			req.file.mimetype,
+			{
+				type: 'projectImage',
+				originalName: req.file.originalname
+			}
+		)
+
+		const project = new Project({
+			title: req.body.title,
+			description: req.body.description,
+			image: `/api/files/${newFileId}`,
+			category: req.body.category,
+			techstack: req.body.techstack,
+			githublink: req.body.githublink,
+			livelink: req.body.livelink
+		})
+
+		await project.save()
+
+		return res.status(201).json({
+			success: true,
+			project
+		})
+	} catch (error) {
+		if (newFileId) {
+			await deleteFile(newFileId)
+		}
+
+		console.error('ADD PROJECT ERROR:', error)
+
+		return res.status(500).json({
+			success: false,
+			msg: 'Unable to add project.'
+		})
 	}
 })
 
-// ADD PROJECT
+// GET ALL PROJECTS
+router.get('/', async (req, res) => {
+	try {
+		const projects = await Project.find().sort({ createdAt: -1 })
 
-// ADD PROJECT
-router.post(
-	'/',
-	auth,
-	(req, res, next) => {
-		upload.single('image')(req, res, error => {
-			if (error) {
-				return res.status(400).json({
-					success: false,
-					msg: error.message || 'Image upload failed.'
-				})
-			}
-			next()
+		return res.status(200).json(projects)
+	} catch (error) {
+		console.error('GET PROJECTS ERROR:', error)
+
+		return res.status(500).json({
+			success: false,
+			msg: 'Unable to fetch projects.'
 		})
-	},
-	async (req, res) => {
-		try {
-			if (!req.file) {
-				return res.status(400).json({
-					success: false,
-					msg: 'Image is required.'
-				})
-			}
+	}
+})
 
-			const extension = path.extname(req.file.originalname).toLowerCase()
-			const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-			const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
+// GET SINGLE PROJECT
+router.get('/:id', async (req, res) => {
+	try {
+		if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+			return res.status(400).json({
+				success: false,
+				msg: 'Invalid project ID.'
+			})
+		}
 
-			if (
-				!allowedTypes.includes(req.file.mimetype) ||
-				!allowedExtensions.includes(extension)
-			) {
+		const project = await Project.findById(req.params.id)
+
+		if (!project) {
+			return res.status(404).json({
+				success: false,
+				msg: 'Project not found.'
+			})
+		}
+
+		return res.status(200).json(project)
+	} catch (error) {
+		console.error('GET SINGLE PROJECT ERROR:', error)
+
+		return res.status(500).json({
+			success: false,
+			msg: 'Server error.'
+		})
+	}
+})
+
+// UPDATE PROJECT
+router.put('/edit/:id', auth, uploadProjectImage, async (req, res) => {
+	let newFileId = null
+
+	try {
+		if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+			return res.status(400).json({
+				success: false,
+				msg: 'Invalid project ID.'
+			})
+		}
+
+		const project = await Project.findById(req.params.id)
+
+		if (!project) {
+			return res.status(404).json({
+				success: false,
+				msg: 'Project not found.'
+			})
+		}
+
+		const {
+			title,
+			description,
+			category,
+			techStack,
+			techstack,
+			githubLink,
+			githublink,
+			liveLink,
+			livelink
+		} = req.body
+
+		project.title = title ?? project.title
+		project.description = description ?? project.description
+		project.category = category ?? project.category
+		project.techstack = techStack ?? techstack ?? project.techstack
+		project.githublink = githubLink ?? githublink ?? project.githublink
+		project.livelink = liveLink ?? livelink ?? project.livelink
+
+		const oldFileId = getImageId(project.image)
+
+		if (req.file) {
+			if (!validateImage(req.file)) {
 				return res.status(400).json({
 					success: false,
 					msg: 'Only JPG, JPEG, PNG and WEBP images are allowed.'
 				})
 			}
 
-			const fileId = await saveFile(
+			const extension = path.extname(req.file.originalname).toLowerCase()
+
+			newFileId = await saveFile(
 				req.file.buffer,
 				`project-${Date.now()}${extension}`,
 				req.file.mimetype,
@@ -86,56 +207,42 @@ router.post(
 				}
 			)
 
-			const project = new Project({
-				title: req.body.title,
-				description: req.body.description,
-				image: `/api/files/${fileId}`,
-				category: req.body.category,
-				techstack: req.body.techstack,
-				githublink: req.body.githublink,
-				livelink: req.body.livelink
-			})
-
-			await project.save()
-
-			return res.status(201).json({
-				success: true,
-				project
-			})
-		} catch (error) {
-			console.error('ADD PROJECT ERROR:', error)
-
-			return res.status(500).json({
-				success: false,
-				msg: 'Unable to add project.'
-			})
+			project.image = `/api/files/${newFileId}`
 		}
-	}
-)
 
-// GET ALL PROJECTS
-router.get('/', async (req, res) => {
-	try {
-		const projects = await Project.find().sort({ createdAt: -1 })
-		return res.status(200).json(projects)
-	} catch (err) {
-		console.error('GET PROJECTS ERROR:', err)
+		await project.save()
+
+		// Delete old GridFS image after successful database update
+		if (newFileId && oldFileId && oldFileId !== String(newFileId)) {
+			await deleteFile(oldFileId)
+		}
+
+		return res.status(200).json({
+			success: true,
+			msg: 'Project updated successfully.',
+			project
+		})
+	} catch (error) {
+		if (newFileId) {
+			await deleteFile(newFileId)
+		}
+
+		console.error('UPDATE PROJECT ERROR:', error)
 
 		return res.status(500).json({
 			success: false,
-			msg: 'Unable to fetch projects'
+			msg: 'Unable to update project.'
 		})
 	}
 })
 
-// GET SINGLE PROJECT
-// GET SINGLE PROJECT (PUBLIC)
-router.get('/:id', async (req, res) => {
+// DELETE PROJECT
+router.delete('/:id', auth, async (req, res) => {
 	try {
 		if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
 			return res.status(400).json({
 				success: false,
-				msg: 'Invalid project ID'
+				msg: 'Invalid project ID.'
 			})
 		}
 
@@ -144,150 +251,28 @@ router.get('/:id', async (req, res) => {
 		if (!project) {
 			return res.status(404).json({
 				success: false,
-				msg: 'Project not found'
+				msg: 'Project not found.'
 			})
 		}
 
-		return res.status(200).json(project)
-	} catch (err) {
-		console.error('GET SINGLE PROJECT ERROR:', err)
+		const imageId = getImageId(project.image)
 
-		return res.status(500).json({
-			success: false,
-			msg: 'Server error'
-		})
-	}
-})
+		await Project.findByIdAndDelete(req.params.id)
 
-// UPDATE PROJECT
-
-// UPDATE PROJECT
-router.put(
-	'/edit/:id',
-	auth,
-	(req, res, next) => {
-		upload.single('image')(req, res, error => {
-			if (error) {
-				return res.status(400).json({
-					success: false,
-					msg: error.message || 'Image upload failed.'
-				})
-			}
-			next()
-		})
-	},
-	async (req, res) => {
-		try {
-			if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-				return res.status(400).json({
-					success: false,
-					msg: 'Invalid project ID.'
-				})
-			}
-
-			const project = await Project.findById(req.params.id)
-
-			if (!project) {
-				return res.status(404).json({
-					success: false,
-					msg: 'Project not found.'
-				})
-			}
-
-			const {
-				title,
-				description,
-				category,
-				techStack,
-				techstack,
-				githubLink,
-				githublink,
-				liveLink,
-				livelink
-			} = req.body
-
-			project.title = title ?? project.title
-			project.description = description ?? project.description
-			project.category = category ?? project.category
-			project.techstack = techStack ?? techstack ?? project.techstack
-			project.githublink = githubLink ?? githublink ?? project.githublink
-			project.livelink = liveLink ?? livelink ?? project.livelink
-
-			if (req.file) {
-				const extension = path.extname(req.file.originalname).toLowerCase()
-				const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-				const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
-
-				if (
-					!allowedTypes.includes(req.file.mimetype) ||
-					!allowedExtensions.includes(extension)
-				) {
-					return res.status(400).json({
-						success: false,
-						msg: 'Only JPG, JPEG, PNG and WEBP images are allowed.'
-					})
-				}
-
-				const fileId = await saveFile(
-					req.file.buffer,
-					`project-${Date.now()}${extension}`,
-					req.file.mimetype,
-					{
-						type: 'projectImage',
-						originalName: req.file.originalname
-					}
-				)
-
-				project.image = `/api/files/${fileId}`
-			}
-
-			await project.save()
-
-			return res.status(200).json({
-				success: true,
-				msg: 'Project updated successfully.',
-				project
-			})
-		} catch (error) {
-			console.error('UPDATE PROJECT ERROR:', error)
-
-			return res.status(500).json({
-				success: false,
-				msg: 'Unable to update project.'
-			})
-		}
-	}
-)
-
-// DELETE PROJECT
-router.delete('/:id', auth, async (req, res) => {
-	try {
-		if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-			return res.status(400).json({
-				success: false,
-				msg: 'Invalid project ID'
-			})
-		}
-
-		const project = await Project.findByIdAndDelete(req.params.id)
-
-		if (!project) {
-			return res.status(404).json({
-				success: false,
-				msg: 'Project not found'
-			})
+		if (imageId) {
+			await deleteFile(imageId)
 		}
 
 		return res.status(200).json({
 			success: true,
-			msg: 'Project deleted successfully'
+			msg: 'Project deleted successfully.'
 		})
-	} catch (err) {
-		console.error('DELETE PROJECT ERROR:', err)
+	} catch (error) {
+		console.error('DELETE PROJECT ERROR:', error)
 
 		return res.status(500).json({
 			success: false,
-			msg: 'Unable to delete project'
+			msg: 'Unable to delete project.'
 		})
 	}
 })
