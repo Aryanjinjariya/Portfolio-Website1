@@ -5,6 +5,7 @@ import {
 	Code2,
 	FolderKanban,
 	GraduationCap,
+	Home,
 	LayoutDashboard,
 	LogOut,
 	Mail,
@@ -14,12 +15,13 @@ import {
 	UserRound,
 	Wrench
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import API from '../api/axios'
 
 const AdminDashboard = () => {
 	const navigate = useNavigate()
+	const token = localStorage.getItem('token')
 
 	const [projects, setProjects] = useState([])
 	const [messages, setMessages] = useState([])
@@ -32,7 +34,21 @@ const AdminDashboard = () => {
 	const [refreshing, setRefreshing] = useState(false)
 	const [error, setError] = useState('')
 
-	const token = localStorage.getItem('token')
+	const navigationItems = [
+		{
+			label: 'Dashboard',
+			icon: LayoutDashboard,
+			path: '/admin-dashboard',
+			active: true
+		},
+		{ label: 'Home', icon: Home, path: '/admin-home' },
+		{ label: 'Projects', icon: FolderKanban, path: '/admin-project' },
+		{ label: 'Messages', icon: MessageSquare, path: '/admin-messages' },
+		{ label: 'Skills', icon: Code2, path: '/admin-skills' },
+		{ label: 'Services', icon: Wrench, path: '/admin-services' },
+		{ label: 'Education', icon: GraduationCap, path: '/admin-education' },
+		{ label: 'About', icon: UserRound, path: '/admin-about' }
+	]
 
 	const fetchData = useCallback(
 		async (showLoader = true) => {
@@ -69,7 +85,6 @@ const AdminDashboard = () => {
 						data?.skills ||
 						data?.services ||
 						data?.education ||
-						data?.about ||
 						[]
 					)
 				}
@@ -79,6 +94,7 @@ const AdminDashboard = () => {
 				setSkills(getArray(results[2]))
 				setServices(getArray(results[3]))
 				setEducation(getArray(results[4]))
+
 				if (results[5].status === 'fulfilled') {
 					const aboutData = results[5].value.data
 					setAbout(aboutData?.about || aboutData || null)
@@ -87,11 +103,15 @@ const AdminDashboard = () => {
 					setAbout(null)
 				}
 
-				if (results.every(result => result.status === 'rejected')) {
+				const failedCount = results.filter(
+					result => result.status === 'rejected'
+				).length
+
+				if (failedCount === results.length) {
 					setError(
 						'Unable to load dashboard data. Check your backend connection.'
 					)
-				} else if (results.some(result => result.status === 'rejected')) {
+				} else if (failedCount > 0) {
 					setError(
 						'Some dashboard information could not be loaded. Please check the backend and browser console.'
 					)
@@ -121,45 +141,6 @@ const AdminDashboard = () => {
 		localStorage.removeItem('admin')
 		navigate('/admin-login', { replace: true })
 	}
-
-	const navigationItems = [
-		{
-			label: 'Dashboard',
-			icon: LayoutDashboard,
-			path: '/admin-dashboard',
-			active: true
-		},
-		{
-			label: 'Projects',
-			icon: FolderKanban,
-			path: '/admin-project'
-		},
-		{
-			label: 'Messages',
-			icon: MessageSquare,
-			path: '/admin-messages'
-		},
-		{
-			label: 'Skills',
-			icon: Code2,
-			path: '/admin-skills'
-		},
-		{
-			label: 'Services',
-			icon: Wrench,
-			path: '/admin-services'
-		},
-		{
-			label: 'Education',
-			icon: GraduationCap,
-			path: '/admin-education'
-		},
-		{
-			label: 'About',
-			icon: UserRound,
-			path: '/admin-about'
-		}
-	]
 
 	const isReplied = message =>
 		message.status?.toLowerCase() === 'replied' || message.replied === true
@@ -227,6 +208,24 @@ const AdminDashboard = () => {
 
 	const managementSections = [
 		{
+			title: 'Home Management',
+			description: 'Manage your homepage hero content and social links.',
+			items: [
+				{
+					_id: 'home-content',
+					title: 'Homepage Content',
+					subtitle: 'Hero section, profile image and buttons'
+				}
+			],
+			icon: Home,
+			path: '/admin-home',
+			name: item => item.title,
+			detail: item => item.subtitle,
+			empty: 'Homepage content is ready to configure.',
+			button: 'Manage Home',
+			accent: 'text-indigo-600 bg-indigo-500/10 dark:text-indigo-400'
+		},
+		{
 			title: 'Technical Skills',
 			description: 'Manage your technologies and expertise.',
 			items: skills,
@@ -277,6 +276,14 @@ const AdminDashboard = () => {
 		}
 	]
 
+	const recentMessages = useMemo(
+		() =>
+			[...messages]
+				.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+				.slice(0, 5),
+		[messages]
+	)
+
 	if (loading) {
 		return (
 			<div className='flex min-h-screen items-center justify-center bg-slate-50 text-slate-700 dark:bg-[#080d19] dark:text-white'>
@@ -295,10 +302,9 @@ const AdminDashboard = () => {
 				<aside className='hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0d1423] md:flex'>
 					<div>
 						<div className='mb-10 flex items-center gap-3'>
-							<div className='flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-indigo-500/20'>
+							<div className='flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-indigo-500/20'>
 								<ShieldCheck size={23} />
 							</div>
-
 							<div>
 								<h2 className='text-lg font-bold tracking-tight'>
 									Admin{' '}
@@ -319,9 +325,9 @@ const AdminDashboard = () => {
 						<nav className='space-y-2'>
 							{navigationItems.map(item => {
 								const Icon = item.icon
-
 								return (
 									<button
+										type='button'
 										key={item.path}
 										onClick={() => navigate(item.path)}
 										className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
@@ -350,6 +356,7 @@ const AdminDashboard = () => {
 						</div>
 
 						<button
+							type='button'
 							onClick={logout}
 							className='flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-500/20 dark:hover:bg-red-500/10'
 						>
@@ -371,11 +378,13 @@ const AdminDashboard = () => {
 								Dashboard Overview
 							</h1>
 							<p className='mt-2 text-sm text-slate-500 dark:text-slate-400'>
-								Manage projects, messages, skills, services and education.
+								Manage your homepage, projects, messages, skills, services and
+								education.
 							</p>
 						</div>
 
 						<button
+							type='button'
 							onClick={() => fetchData(false)}
 							disabled={refreshing}
 							className='inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-500 dark:hover:text-indigo-400'
@@ -389,18 +398,18 @@ const AdminDashboard = () => {
 					</header>
 
 					{/* MOBILE NAVIGATION */}
-					<div className='mb-7 grid grid-cols-3 gap-2 md:hidden'>
+					<div className='mb-7 grid grid-cols-3 gap-2 sm:grid-cols-4 md:hidden'>
 						{navigationItems.map(item => {
 							const Icon = item.icon
-
 							return (
 								<button
+									type='button'
 									key={item.path}
 									onClick={() => navigate(item.path)}
 									className={`flex flex-col items-center gap-2 rounded-xl border p-3 text-xs font-semibold transition ${
 										item.active
 											? 'border-indigo-600 bg-indigo-600 text-white'
-											: 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+											: 'border-slate-200 bg-white text-slate-600 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
 									}`}
 								>
 									<Icon size={19} />
@@ -415,6 +424,7 @@ const AdminDashboard = () => {
 						<div className='mb-6 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 sm:flex-row sm:items-center sm:justify-between'>
 							<p>{error}</p>
 							<button
+								type='button'
 								onClick={() => fetchData(false)}
 								className='font-semibold underline'
 							>
@@ -427,17 +437,16 @@ const AdminDashboard = () => {
 					<div className='mb-9 grid gap-5 sm:grid-cols-2 xl:grid-cols-3'>
 						{stats.map(stat => {
 							const Icon = stat.icon
-
 							return (
 								<button
+									type='button'
 									key={stat.title}
 									onClick={() => navigate(stat.path)}
 									className='group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-[#101827]'
 								>
 									<div
-										className={`absolute right-0 top-0 h-1 w-full bg-gradient-to-r ${stat.accent}`}
+										className={`absolute right-0 top-0 h-1 w-full bg-linear-to-r ${stat.accent}`}
 									/>
-
 									<div className='flex items-start justify-between'>
 										<div>
 											<p className='text-sm font-medium text-slate-500 dark:text-slate-400'>
@@ -450,7 +459,6 @@ const AdminDashboard = () => {
 												{stat.description}
 											</p>
 										</div>
-
 										<div
 											className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.iconStyle}`}
 										>
@@ -477,8 +485,8 @@ const AdminDashboard = () => {
 										Your latest portfolio work
 									</p>
 								</div>
-
 								<button
+									type='button'
 									onClick={() => navigate('/admin-project')}
 									className='flex items-center gap-1 text-sm font-semibold text-indigo-600 dark:text-indigo-400'
 								>
@@ -503,6 +511,7 @@ const AdminDashboard = () => {
 								) : (
 									projects.slice(0, 5).map((project, index) => (
 										<button
+											type='button'
 											key={project._id || index}
 											onClick={() => navigate('/admin-project')}
 											className='flex w-full items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5'
@@ -534,8 +543,8 @@ const AdminDashboard = () => {
 										Latest contact form submissions
 									</p>
 								</div>
-
 								<button
+									type='button'
 									onClick={() => navigate('/admin-messages')}
 									className='flex items-center gap-1 text-sm font-semibold text-indigo-600 dark:text-indigo-400'
 								>
@@ -544,7 +553,7 @@ const AdminDashboard = () => {
 							</div>
 
 							<div className='space-y-3 p-5 sm:p-6'>
-								{messages.length === 0 ? (
+								{recentMessages.length === 0 ? (
 									<div className='py-10 text-center'>
 										<MessageSquare
 											className='mx-auto mb-3 text-slate-400'
@@ -558,77 +567,59 @@ const AdminDashboard = () => {
 										</p>
 									</div>
 								) : (
-									[...messages]
-										.sort(
-											(a, b) =>
-												new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-										)
-										.slice(0, 5)
-										.map((message, index) => (
-											<button
-												type='button'
-												key={message._id || index}
-												onClick={() => navigate(`/view-message/${message._id}`)}
-												className='w-full rounded-xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5'
-											>
-												<div className='flex items-start gap-3'>
-													<div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400'>
-														<Mail size={18} />
-													</div>
-
-													<div className='min-w-0 flex-1'>
-														<div className='flex flex-wrap items-center justify-between gap-2'>
-															<p className='truncate text-sm font-semibold'>
-																{message.name || 'Unknown sender'}
-															</p>
-
-															<span
-																className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-																	isReplied(message)
-																		? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
-																		: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
-																}`}
-															>
-																{isReplied(message) ? 'Replied' : 'Pending'}
-															</span>
-														</div>
-
-														<p className='mt-1 truncate text-xs text-slate-500 dark:text-slate-400'>
-															{message.email || 'No email provided'}
-														</p>
-
-														<p className='mt-2 truncate text-sm font-medium text-slate-700 dark:text-slate-200'>
-															{message.subject || 'No subject'}
-														</p>
-
-														<p className='mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400'>
-															{message.message || 'No message content'}
-														</p>
-
-														<p className='mt-2 text-xs text-slate-400'>
-															{message.createdAt
-																? new Date(message.createdAt).toLocaleString()
-																: 'Date unavailable'}
-														</p>
-													</div>
-
-													<ArrowUpRight
-														size={17}
-														className='shrink-0 text-slate-400'
-													/>
+									recentMessages.map((message, index) => (
+										<button
+											type='button'
+											key={message._id || index}
+											onClick={() => navigate(`/view-message/${message._id}`)}
+											className='w-full rounded-xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5'
+										>
+											<div className='flex items-start gap-3'>
+												<div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400'>
+													<Mail size={18} />
 												</div>
-											</button>
-										))
+												<div className='min-w-0 flex-1'>
+													<div className='flex flex-wrap items-center justify-between gap-2'>
+														<p className='truncate text-sm font-semibold'>
+															{message.name || 'Unknown sender'}
+														</p>
+														<span
+															className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isReplied(message) ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'}`}
+														>
+															{isReplied(message) ? 'Replied' : 'Pending'}
+														</span>
+													</div>
+													<p className='mt-1 truncate text-xs text-slate-500 dark:text-slate-400'>
+														{message.email || 'No email provided'}
+													</p>
+													<p className='mt-2 truncate text-sm font-medium text-slate-700 dark:text-slate-200'>
+														{message.subject || 'No subject'}
+													</p>
+													<p className='mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400'>
+														{message.message || 'No message content'}
+													</p>
+													<p className='mt-2 text-xs text-slate-400'>
+														{message.createdAt
+															? new Date(message.createdAt).toLocaleString()
+															: 'Date unavailable'}
+													</p>
+												</div>
+												<ArrowUpRight
+													size={17}
+													className='shrink-0 text-slate-400'
+												/>
+											</div>
+										</button>
+									))
 								)}
 							</div>
 						</section>
 					</div>
 
-					{/* SKILLS, SERVICES AND EDUCATION */}
+					{/* MANAGEMENT SECTIONS */}
 					<div className='mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3'>
 						{managementSections.map(section => {
 							const Icon = section.icon
-
 							return (
 								<section
 									key={section.title}
@@ -642,7 +633,7 @@ const AdminDashboard = () => {
 											</p>
 										</div>
 										<div
-											className={`flex h-10 w-10 items-center justify-center rounded-xl ${section.accent}`}
+											className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${section.accent}`}
 										>
 											<Icon size={20} />
 										</div>
@@ -681,6 +672,7 @@ const AdminDashboard = () => {
 
 									<div className='border-t border-slate-200 p-4 dark:border-slate-800'>
 										<button
+											type='button'
 											onClick={() => navigate(section.path)}
 											className='w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700'
 										>

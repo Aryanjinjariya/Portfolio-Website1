@@ -6,6 +6,7 @@ import AdminAbout from './Admin/AdminAbout'
 import AdminDashboard from './Admin/AdminDashboard'
 import AdminEditProject from './Admin/AdminEditProject'
 import AdminEducation from './Admin/AdminEducation'
+import AdminHome from './Admin/AdminHome'
 import AdminLogin from './Admin/AdminLogin'
 import AdminMessages from './Admin/AdminMessage'
 import AdminProject from './Admin/AdminProject'
@@ -165,6 +166,14 @@ const App = () => {
 						element={
 							<ProtectedRoute>
 								<AdminAbout />
+							</ProtectedRoute>
+						}
+					/>
+					<Route
+						path='/admin-home'
+						element={
+							<ProtectedRoute>
+								<AdminHome />
 							</ProtectedRoute>
 						}
 					/>

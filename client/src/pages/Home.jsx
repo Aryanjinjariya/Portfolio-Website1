@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import {
 	FaArrowDown,
 	FaArrowRight,
@@ -9,6 +10,7 @@ import {
 } from 'react-icons/fa'
 import { Link } from 'react-router-dom'
 
+import API from '../api/axios'
 import a1 from '../assets/a1 (1).jpeg'
 
 import About from './About'
@@ -27,26 +29,84 @@ const sectionVariant = {
 	}
 }
 
-// Skills based on ATS resume
-const technologies = [
-	'React.js',
-	'JavaScript ES6+',
-	'HTML5',
-	'CSS3',
-	'Tailwind CSS',
-	'Redux Toolkit',
-	'Node.js',
-	'Express.js',
-	'MongoDB',
-	'REST APIs',
-	'JWT Authentication',
-	'MySQL (Basic)',
-	'Git & GitHub',
-	'Postman',
-	'Python (Basic)'
-]
+const defaultHome = {
+	eyebrow: 'Junior Software Developer',
+	greeting: "Hello, I'm",
+	firstName: 'Aryan',
+	lastName: 'Jinjariya.',
+	role: 'MERN Stack Developer',
+	heading: 'Building modern applications with MERN Stack.',
+	description:
+		'I’m a Junior Software Developer and B.E. Information Technology graduate with practical experience in web development and the MERN stack. I have gained internship experience at Veritech, BrainyBeam Technologies Pvt. Ltd., and SkillUpServe, working with React.js, JavaScript, Node.js, Express.js, MongoDB, and REST APIs. I enjoy building responsive web applications, solving technical problems, and continuously improving my development skills.',
+	profileImage: '',
+	primaryButtonText: 'Explore My Projects',
+	primaryButtonLink: '/projects',
+	secondaryButtonText: 'Contact Me',
+	secondaryButtonLink: '/contact',
+	githubUrl: 'https://github.com/Aryanjinjariya',
+	linkedinUrl: 'https://linkedin.com/in/aryan-jinjariya-807a23125',
+	socialHeading: 'Find me on',
+	technologyHeading: 'Technical Skills & Technologies',
+	technologies: [
+		'React.js',
+		'JavaScript ES6+',
+		'HTML5',
+		'CSS3',
+		'Tailwind CSS',
+		'Redux Toolkit',
+		'Node.js',
+		'Express.js',
+		'MongoDB',
+		'REST APIs',
+		'JWT Authentication',
+		'MySQL (Basic)',
+		'Git & GitHub',
+		'Postman',
+		'Python (Basic)'
+	],
+	cardTitle: 'MERN Stack Development',
+	cardSubtitle: 'React · Node · Express · MongoDB',
+	floatingTitle: 'Open to Opportunities',
+	floatingSubtitle: 'Ready to grow and contribute.'
+}
 
 const Home = () => {
+	const [home, setHome] = useState(defaultHome)
+
+	useEffect(() => {
+		let isMounted = true
+
+		const fetchHome = async () => {
+			try {
+				const response = await API.get('/home')
+
+				if (!isMounted) return
+
+				const data = response.data?.home || response.data
+
+				if (data && typeof data === 'object') {
+					setHome({
+						...defaultHome,
+						...data,
+						technologies: Array.isArray(data.technologies)
+							? data.technologies
+							: defaultHome.technologies
+					})
+				}
+			} catch (error) {
+				console.error('Unable to load homepage content:', error)
+			}
+		}
+
+		fetchHome()
+
+		return () => {
+			isMounted = false
+		}
+	}, [])
+
+	const profileImage = home.profileImage || a1
+
 	return (
 		<main
 			id='top'
@@ -54,7 +114,7 @@ const Home = () => {
 		>
 			{/* HERO SECTION */}
 			<section className='relative isolate flex min-h-[calc(100vh-72px)] items-center px-5 py-20 sm:px-8 lg:px-10'>
-				{/* Background decoration */}
+				{/* BACKGROUND DECORATION */}
 				<div className='pointer-events-none absolute inset-0 -z-10 overflow-hidden'>
 					<div className='absolute -right-40 top-10 h-112.5 w-112.5 rounded-full bg-indigo-500/10 blur-[120px]' />
 					<div className='absolute -left-40 bottom-0 h-87.5 w-87.5 rounded-full bg-blue-500/10 blur-[110px]' />
@@ -71,79 +131,76 @@ const Home = () => {
 					>
 						<div className='mb-7 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold tracking-wide text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-300'>
 							<span className='h-2 w-2 animate-pulse rounded-full bg-emerald-500' />
-							Junior Software Developer | MERN Stack
+							{home.eyebrow} | {home.role}
 						</div>
 
 						<p className='mb-3 text-lg font-medium text-slate-500 dark:text-slate-400'>
-							Hello, I'm
+							{home.greeting}
 						</p>
 
 						<h1 className='text-5xl font-extrabold leading-[1.12] tracking-tight sm:text-6xl xl:text-7xl'>
-							Aryan
+							{home.firstName}
 							<br />
 							<span className='bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent'>
-								Jinjariya.
+								{home.lastName}
 							</span>
 						</h1>
 
 						<h2 className='mt-6 text-xl font-semibold text-slate-700 dark:text-slate-200 sm:text-2xl'>
-							Building modern applications with{' '}
-							<span className='text-indigo-500'>MERN Stack.</span>
+							{home.heading}
 						</h2>
 
-						<p className='mx-auto mt-5 max-w-xl text-base leading-8 text-slate-600 dark:text-slate-400 lg:mx-0'>
-							I’m a Junior Software Developer and B.E. Information Technology
-							graduate with practical experience in web development and the MERN
-							stack. I have gained internship experience at Veritech, BrainyBeam
-							Technologies Pvt. Ltd., and SkillUpServe, working with React.js,
-							JavaScript, Node.js, Express.js, MongoDB, and REST APIs. I enjoy
-							building responsive web applications, solving technical problems,
-							and continuously improving my development skills.
+						<p className='mx-auto mt-5 max-w-xl whitespace-pre-line text-base leading-8 text-slate-600 dark:text-slate-400 lg:mx-0'>
+							{home.description}
 						</p>
 
 						{/* BUTTONS */}
 						<div className='mt-9 flex flex-wrap items-center justify-center gap-4 lg:justify-start'>
 							<Link
-								to='/projects'
+								to={home.primaryButtonLink || '/projects'}
 								className='group inline-flex items-center gap-3 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-xl shadow-indigo-600/20 transition-all duration-300 hover:-translate-y-1 hover:bg-indigo-700 hover:shadow-indigo-600/30'
 							>
-								Explore My Projects
+								{home.primaryButtonText}
 								<FaArrowRight className='transition-transform duration-300 group-hover:translate-x-1' />
 							</Link>
 
 							<Link
-								to='/contact'
+								to={home.secondaryButtonLink || '/contact'}
 								className='inline-flex items-center gap-3 rounded-xl border border-slate-300 bg-white/70 px-6 py-3.5 text-sm font-semibold text-slate-800 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500 hover:text-indigo-600 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:border-indigo-400 dark:hover:text-indigo-400'
 							>
-								Contact Me
+								{home.secondaryButtonText}
 							</Link>
 						</div>
 
 						{/* SOCIAL LINKS */}
 						<div className='mt-10 flex items-center justify-center gap-5 lg:justify-start'>
 							<span className='text-xs font-semibold uppercase tracking-[0.2em] text-slate-400'>
-								Find me on
+								{home.socialHeading}
 							</span>
 
-							<a
-								href='https://github.com/Aryanjinjariya'
-								target='_blank'
-								rel='noreferrer'
-								aria-label='GitHub profile'
-								className='flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:-translate-y-1 hover:border-indigo-500 hover:text-indigo-500 dark:border-white/10 dark:text-slate-300'
-							>
-								<FaGithub size={19} />
-							</a>
+							{home.githubUrl && (
+								<a
+									href={home.githubUrl}
+									target='_blank'
+									rel='noreferrer'
+									aria-label='GitHub profile'
+									className='flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:-translate-y-1 hover:border-indigo-500 hover:text-indigo-500 dark:border-white/10 dark:text-slate-300'
+								>
+									<FaGithub size={19} />
+								</a>
+							)}
 
-							<a
-								href='https://linkedin.com/in/aryan-jinjariya-807a23125'
-								target='_blank'
-								rel='noreferrer'
-								aria-label='LinkedIn profile'
-								className='flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:-translate-y-1 hover:border-indigo-500 hover:text-indigo-500 dark:border-white/10 dark:text-slate-300'
-							>
-								<FaLinkedin size={18} />
-							</a>
+							{home.linkedinUrl && (
+								<a
+									href={home.linkedinUrl}
+									target='_blank'
+									rel='noreferrer'
+									aria-label='LinkedIn profile'
+									className='flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:-translate-y-1 hover:border-indigo-500 hover:text-indigo-500 dark:border-white/10 dark:text-slate-300'
+								>
+									<FaLinkedin size={18} />
+								</a>
+							)}
 						</div>
 					</motion.div>
 
@@ -160,8 +217,12 @@ const Home = () => {
 
 							<div className='relative overflow-hidden rounded-[2rem] border border-slate-200 bg-gradient-to-br from-indigo-100 via-white to-blue-100 p-3 shadow-2xl shadow-indigo-900/10 dark:border-white/10 dark:from-indigo-950 dark:via-[#111a2e] dark:to-blue-950'>
 								<img
-									src={a1}
-									alt='Aryan Jinjariya - Junior Software Developer'
+									src={profileImage}
+									alt={`${home.firstName} ${home.lastName} - ${home.role}`}
+									onError={event => {
+										event.currentTarget.onerror = null
+										event.currentTarget.src = a1
+									}}
 									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
 									loading='eager'
 								/>
@@ -172,12 +233,12 @@ const Home = () => {
 											<FaLaptopCode size={20} />
 										</div>
 
-										<div>
-											<p className='text-sm font-bold text-slate-900 dark:text-white'>
-												MERN Stack Development
+										<div className='min-w-0'>
+											<p className='truncate text-sm font-bold text-slate-900 dark:text-white'>
+												{home.cardTitle}
 											</p>
-											<p className='mt-1 text-xs text-slate-500 dark:text-slate-400'>
-												React · Node · Express · MongoDB
+											<p className='mt-1 truncate text-xs text-slate-500 dark:text-slate-400'>
+												{home.cardSubtitle}
 											</p>
 										</div>
 									</div>
@@ -189,12 +250,13 @@ const Home = () => {
 								<FaCode size={23} />
 							</div>
 
+							{/* OPPORTUNITY CARD */}
 							<div className='absolute -left-5 bottom-24 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl dark:border-white/10 dark:bg-[#111a2e] sm:-left-10'>
 								<p className='text-xs font-semibold text-slate-800 dark:text-white'>
-									Open to Opportunities
+									{home.floatingTitle}
 								</p>
 								<p className='mt-1 text-[10px] text-slate-500 dark:text-slate-400'>
-									Ready to grow and contribute.
+									{home.floatingSubtitle}
 								</p>
 							</div>
 						</div>
@@ -206,13 +268,13 @@ const Home = () => {
 			<section className='border-y border-slate-200 bg-slate-50/80 px-5 py-8 dark:border-white/10 dark:bg-white/[0.025]'>
 				<div className='mx-auto max-w-7xl'>
 					<p className='mb-5 text-center text-xs font-bold uppercase tracking-[0.22em] text-slate-400'>
-						Technical Skills & Technologies
+						{home.technologyHeading}
 					</p>
 
 					<div className='flex flex-wrap items-center justify-center gap-3'>
-						{technologies.map(technology => (
+						{home.technologies.map((technology, index) => (
 							<span
-								key={technology}
+								key={`${technology}-${index}`}
 								className='rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:-translate-y-1 hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300'
 							>
 								{technology}
