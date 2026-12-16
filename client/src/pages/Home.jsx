@@ -70,26 +70,32 @@ const defaultHome = {
 	floatingSubtitle: 'Ready to grow and contribute.'
 }
 
-// Convert backend image paths into complete URLs
+// Convert uploaded backend image paths into full URLs.
 const getImageUrl = imagePath => {
-	if (!imagePath) return a1
+	if (!imagePath || typeof imagePath !== 'string') {
+		return a1
+	}
 
-	if (/^https?:\/\//i.test(imagePath)) {
-		return imagePath
+	const cleanPath = imagePath.trim()
+
+	if (!cleanPath) return a1
+
+	// Already a complete external URL.
+	if (/^https?:\/\//i.test(cleanPath)) {
+		return cleanPath
 	}
 
 	const baseURL =
 		API.defaults.baseURL || 'https://portfolio-website1-ejud.onrender.com/api'
 
-	const backendURL = baseURL.replace(/\/api\/?$/, '').replace(/\/$/, '')
+	const backendURL = baseURL.replace(/\/api\/?$/i, '').replace(/\/+$/, '')
 
-	return `${backendURL}/${imagePath.replace(/^\/+/, '')}`
+	return `${backendURL}/${cleanPath.replace(/^\/+/, '')}`
 }
 
 const Home = () => {
 	const [home, setHome] = useState(defaultHome)
 	const [imageError, setImageError] = useState(false)
-	const [loading, setLoading] = useState(true)
 
 	useEffect(() => {
 		let isMounted = true
@@ -120,16 +126,15 @@ const Home = () => {
 							? data.technologies
 							: defaultHome.technologies
 					})
+
+					// Reset image error when fresh content is received.
+					setImageError(false)
 				}
 			} catch (error) {
 				console.error(
 					'Unable to load homepage content:',
 					error.response?.data || error.message
 				)
-			} finally {
-				if (isMounted) {
-					setLoading(false)
-				}
 			}
 		}
 
@@ -254,7 +259,11 @@ const Home = () => {
 									key={profileImage}
 									src={profileImage}
 									alt={`${home.firstName} ${home.lastName} - ${home.role}`}
-									onError={() => setImageError(true)}
+									onError={() => {
+										if (!imageError) {
+											setImageError(true)
+										}
+									}}
 									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
 									loading='eager'
 								/>
