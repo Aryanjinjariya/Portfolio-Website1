@@ -1,8 +1,15 @@
 const express = require('express')
 const Home = require('../../models/Home')
 const auth = require('../../middleware/auth')
+const multer = require('multer')
+const path = require('path')
+const fs = require('fs')
 
 const router = express.Router()
+
+// ===============================
+// DEFAULT HOME CONTENT
+// ===============================
 
 const defaultHome = {
 	eyebrow: 'Junior Software Developer',
@@ -38,7 +45,60 @@ const defaultHome = {
 
 const allowedFields = Object.keys(defaultHome)
 
+// ===============================
+// IMAGE UPLOAD CONFIGURATION
+// ===============================
+
+const uploadDirectory = path.join(__dirname, '../../upload/home')
+
+// Create upload directory if it does not exist
+if (!fs.existsSync(uploadDirectory)) {
+	fs.mkdirSync(uploadDirectory, { recursive: true })
+}
+
+const storage = multer.diskStorage({
+	destination: (req, file, cb) => {
+		cb(null, uploadDirectory)
+	},
+
+	filename: (req, file, cb) => {
+		const extension = path.extname(file.originalname).toLowerCase()
+
+		const filename = `profile-${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`
+
+		cb(null, filename)
+	}
+})
+
+const fileFilter = (req, file, cb) => {
+	const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+
+	const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp']
+
+	const extension = path.extname(file.originalname).toLowerCase()
+
+	if (
+		allowedTypes.includes(file.mimetype) &&
+		allowedExtensions.includes(extension)
+	) {
+		return cb(null, true)
+	}
+
+	cb(new Error('Only JPG, JPEG, PNG and WEBP images are allowed.'))
+}
+
+const upload = multer({
+	storage,
+	fileFilter,
+	limits: {
+		fileSize: 5 * 1024 * 1024
+	}
+})
+
+// ===============================
 // GET HOME CONTENT
+// ===============================
+
 router.get('/', async (req, res) => {
 	try {
 		let home = await Home.findOne()
@@ -50,13 +110,73 @@ router.get('/', async (req, res) => {
 		res.status(200).json(home)
 	} catch (error) {
 		console.error('Get Home Error:', error)
+
 		res.status(500).json({
 			msg: 'Unable to fetch Home information.'
 		})
 	}
 })
 
+// ===============================
+// UPLOAD PROFILE IMAGE
+// POST /api/home/upload-image
+// ===============================
+
+router.post(
+	'/upload-image',
+	auth,
+	(req, res, next) => {
+		upload.single('profileImage')(req, res, error => {
+			if (error) {
+				if (error instanceof multer.MulterError) {
+					if (error.code === 'LIMIT_FILE_SIZE') {
+						return res.status(400).json({
+							msg: 'Image size must be less than 5 MB.'
+						})
+					}
+
+					return res.status(400).json({
+						msg: error.message
+					})
+				}
+
+				return res.status(400).json({
+					msg: error.message || 'Image upload failed.'
+				})
+			}
+
+			next()
+		})
+	},
+	async (req, res) => {
+		try {
+			if (!req.file) {
+				return res.status(400).json({
+					msg: 'Please select an image to upload.'
+				})
+			}
+
+			const imageUrl = `/upload/home/${req.file.filename}`
+
+			res.status(200).json({
+				msg: 'Profile image uploaded successfully.',
+				imageUrl
+			})
+		} catch (error) {
+			console.error('Profile Image Upload Error:', error)
+
+			res.status(500).json({
+				msg: 'Unable to upload profile image.'
+			})
+		}
+	}
+)
+
+// ===============================
 // UPDATE HOME CONTENT
+// PUT /api/home
+// ===============================
+
 router.put('/', auth, async (req, res) => {
 	try {
 		const updates = {}
@@ -94,6 +214,7 @@ router.put('/', auth, async (req, res) => {
 		})
 	} catch (error) {
 		console.error('Update Home Error:', error)
+
 		res.status(500).json({
 			msg: 'Unable to update Home information.'
 		})
