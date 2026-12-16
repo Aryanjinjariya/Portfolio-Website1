@@ -27,38 +27,51 @@ const sectionVariant = {
 	}
 }
 
+// Skills based on ATS resume
 const technologies = [
 	'React.js',
+	'JavaScript ES6+',
+	'HTML5',
+	'CSS3',
+	'Tailwind CSS',
+	'Redux Toolkit',
 	'Node.js',
 	'Express.js',
 	'MongoDB',
-	'JavaScript',
-	'Tailwind CSS'
+	'REST APIs',
+	'JWT Authentication',
+	'MySQL (Basic)',
+	'Git & GitHub',
+	'Postman',
+	'Python (Basic)'
 ]
 
 const Home = () => {
 	return (
-		<main className='overflow-hidden bg-white text-slate-900 dark:bg-[#080d19] dark:text-white'>
+		<main
+			id='top'
+			className='overflow-hidden bg-white text-slate-900 dark:bg-[#080d19] dark:text-white'
+		>
 			{/* HERO SECTION */}
 			<section className='relative isolate flex min-h-[calc(100vh-72px)] items-center px-5 py-20 sm:px-8 lg:px-10'>
 				{/* Background decoration */}
 				<div className='pointer-events-none absolute inset-0 -z-10 overflow-hidden'>
 					<div className='absolute -right-40 top-10 h-112.5 w-112.5 rounded-full bg-indigo-500/10 blur-[120px]' />
 					<div className='absolute -left-40 bottom-0 h-87.5 w-87.5 rounded-full bg-blue-500/10 blur-[110px]' />
-					<div className='absolute inset-0 opacity-[0.035] bg-[linear-gradient(to_right,#64748b_1px,transparent_1px),linear-gradient(to_bottom,#64748b_1px,transparent_1px)] bg-size-[50px_50px] dark:opacity-[0.07]' />
+					<div className='absolute inset-0 bg-[linear-gradient(to_right,#64748b_1px,transparent_1px),linear-gradient(to_bottom,#64748b_1px,transparent_1px)] bg-size-[50px_50px] opacity-[0.035] dark:opacity-[0.07]' />
 				</div>
 
 				<div className='mx-auto grid w-full max-w-7xl items-center gap-16 lg:grid-cols-[1.15fr_0.85fr]'>
-					{/* Introduction */}
+					{/* INTRODUCTION */}
 					<motion.div
 						initial={{ opacity: 0, y: 35 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.75 }}
 						className='order-2 text-center lg:order-1 lg:text-left'
 					>
-						<div className='mb-7 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold tracking-wide text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-300'>
+						<div className='mb-7 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold tracking-wide text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-300'>
 							<span className='h-2 w-2 animate-pulse rounded-full bg-emerald-500' />
-							Junior Software Developer | MERN Stack | React.js | Node.js
+							Junior Software Developer | MERN Stack
 						</div>
 
 						<p className='mb-3 text-lg font-medium text-slate-500 dark:text-slate-400'>
@@ -74,18 +87,21 @@ const Home = () => {
 						</h1>
 
 						<h2 className='mt-6 text-xl font-semibold text-slate-700 dark:text-slate-200 sm:text-2xl'>
-							Building modern experiences with{' '}
+							Building modern applications with{' '}
 							<span className='text-indigo-500'>MERN Stack.</span>
 						</h2>
 
 						<p className='mx-auto mt-5 max-w-xl text-base leading-8 text-slate-600 dark:text-slate-400 lg:mx-0'>
-							I’m a Full-Stack Developer focused on creating responsive,
-							user-friendly web applications using React.js, Node.js,
-							Express.js, and MongoDB. I enjoy solving problems, learning new
-							technologies, and turning ideas into practical digital products.
+							I’m a Junior Software Developer and B.E. Information Technology
+							graduate with practical experience in web development and the MERN
+							stack. I have gained internship experience at Veritech, BrainyBeam
+							Technologies Pvt. Ltd., and SkillUpServe, working with React.js,
+							JavaScript, Node.js, Express.js, MongoDB, and REST APIs. I enjoy
+							building responsive web applications, solving technical problems,
+							and continuously improving my development skills.
 						</p>
 
-						{/* Buttons */}
+						{/* BUTTONS */}
 						<div className='mt-9 flex flex-wrap items-center justify-center gap-4 lg:justify-start'>
 							<Link
 								to='/projects'
@@ -103,7 +119,7 @@ const Home = () => {
 							</Link>
 						</div>
 
-						{/* Social links */}
+						{/* SOCIAL LINKS */}
 						<div className='mt-10 flex items-center justify-center gap-5 lg:justify-start'>
 							<span className='text-xs font-semibold uppercase tracking-[0.2em] text-slate-400'>
 								Find me on
@@ -131,7 +147,7 @@ const Home = () => {
 						</div>
 					</motion.div>
 
-					{/* Profile image */}
+					{/* PROFILE IMAGE */}
 					<motion.div
 						initial={{ opacity: 0, scale: 0.88, x: 30 }}
 						animate={{ opacity: 1, scale: 1, x: 0 }}
@@ -139,15 +155,15 @@ const Home = () => {
 						className='order-1 flex justify-center lg:order-2'
 					>
 						<div className='relative mx-auto w-full max-w-[360px] sm:max-w-[410px]'>
-							{/* Decorative circles */}
-							<div className='absolute -inset-5 rounded-[2.5rem] border border-indigo-400/20 rotate-6' />
-							<div className='absolute -inset-2 rounded-[2.5rem] border border-blue-400/20 -rotate-3' />
+							<div className='absolute -inset-5 rotate-6 rounded-[2.5rem] border border-indigo-400/20' />
+							<div className='absolute -inset-2 -rotate-3 rounded-[2.5rem] border border-blue-400/20' />
 
 							<div className='relative overflow-hidden rounded-[2rem] border border-slate-200 bg-gradient-to-br from-indigo-100 via-white to-blue-100 p-3 shadow-2xl shadow-indigo-900/10 dark:border-white/10 dark:from-indigo-950 dark:via-[#111a2e] dark:to-blue-950'>
 								<img
 									src={a1}
-									alt='Aryan Jinjariya - Full-Stack Developer'
+									alt='Aryan Jinjariya - Junior Software Developer'
 									className='aspect-[4/4.5] w-full rounded-[1.5rem] object-cover'
+									loading='eager'
 								/>
 
 								<div className='absolute bottom-7 left-7 right-7 rounded-2xl border border-white/20 bg-white/90 p-4 shadow-xl backdrop-blur-xl dark:bg-[#0b1220]/90'>
@@ -158,27 +174,27 @@ const Home = () => {
 
 										<div>
 											<p className='text-sm font-bold text-slate-900 dark:text-white'>
-												Full-Stack Development
+												MERN Stack Development
 											</p>
 											<p className='mt-1 text-xs text-slate-500 dark:text-slate-400'>
-												React · Node · MongoDB
+												React · Node · Express · MongoDB
 											</p>
 										</div>
 									</div>
 								</div>
 							</div>
 
-							{/* Floating code icon */}
+							{/* FLOATING CODE ICON */}
 							<div className='absolute -right-5 top-12 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sm:-right-8'>
 								<FaCode size={23} />
 							</div>
 
 							<div className='absolute -left-5 bottom-24 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl dark:border-white/10 dark:bg-[#111a2e] sm:-left-10'>
 								<p className='text-xs font-semibold text-slate-800 dark:text-white'>
-									Creating with passion
+									Open to Opportunities
 								</p>
 								<p className='mt-1 text-[10px] text-slate-500 dark:text-slate-400'>
-									One project at a time.
+									Ready to grow and contribute.
 								</p>
 							</div>
 						</div>
@@ -190,7 +206,7 @@ const Home = () => {
 			<section className='border-y border-slate-200 bg-slate-50/80 px-5 py-8 dark:border-white/10 dark:bg-white/[0.025]'>
 				<div className='mx-auto max-w-7xl'>
 					<p className='mb-5 text-center text-xs font-bold uppercase tracking-[0.22em] text-slate-400'>
-						Technologies I Work With
+						Technical Skills & Technologies
 					</p>
 
 					<div className='flex flex-wrap items-center justify-center gap-3'>
@@ -269,7 +285,7 @@ const Home = () => {
 				</motion.section>
 			</div>
 
-			{/* Back to top */}
+			{/* BACK TO TOP */}
 			<div className='pb-10 text-center'>
 				<a
 					href='#top'
