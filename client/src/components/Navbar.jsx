@@ -1,8 +1,7 @@
+import { ArrowRight, Bars3, Code2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { FaArrowRight, FaBars, FaTimes } from 'react-icons/fa'
 import { NavLink, useLocation } from 'react-router-dom'
 
-import a1 from '../assets/a1 (1).jpeg'
 import ThemeToggle from './ThemeToggle'
 
 const navItems = [
@@ -40,33 +39,31 @@ const Navbar = () => {
 	return (
 		<header className='sticky top-0 z-50 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#080d19]/85'>
 			<nav className='mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 lg:px-8'>
-				{/* Logo */}
+				{/* Professional Developer Logo */}
 				<NavLink
 					to='/'
 					end
 					className='group flex items-center gap-3'
 					aria-label='Aryan Jinjariya home'
 				>
-					<div className='relative'>
-						<img
-							src={a1}
-							alt='Aryan Jinjariya'
-							className='h-10 w-10 rounded-xl border border-slate-200 object-cover shadow-sm dark:border-white/15'
-						/>
-						<span className='absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#080d19]' />
+					<div className='relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white shadow-lg shadow-indigo-600/25 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-indigo-600/40'>
+						<Code2 size={25} strokeWidth={2.4} />
+
+						<span className='absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-[2.5px] border-white bg-emerald-400 dark:border-[#080d19]' />
 					</div>
 
 					<div className='leading-tight'>
-						<p className='text-base font-bold tracking-tight text-slate-900 dark:text-white'>
+						<p className='text-base font-extrabold tracking-tight text-slate-900 dark:text-white'>
 							Aryan<span className='text-indigo-500'>.dev</span>
 						</p>
-						<p className='mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400'>
-							Developer Portfolio
+
+						<p className='mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400'>
+							Full-Stack Developer
 						</p>
 					</div>
 				</NavLink>
 
-				{/* Desktop navigation */}
+				{/* Desktop Navigation */}
 				<div className='hidden items-center gap-7 lg:flex'>
 					{navItems.map(item => (
 						<NavLink
@@ -78,6 +75,7 @@ const Navbar = () => {
 							{({ isActive }) => (
 								<>
 									{item.name}
+
 									{isActive && (
 										<span className='absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-indigo-500' />
 									)}
@@ -87,7 +85,7 @@ const Navbar = () => {
 					))}
 				</div>
 
-				{/* Desktop actions */}
+				{/* Desktop Actions */}
 				<div className='hidden items-center gap-4 lg:flex'>
 					<ThemeToggle />
 
@@ -96,11 +94,14 @@ const Navbar = () => {
 						className='group inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-indigo-600/30'
 					>
 						Let's Talk
-						<FaArrowRight className='text-xs transition-transform duration-300 group-hover:translate-x-1' />
+						<ArrowRight
+							size={15}
+							className='transition-transform duration-300 group-hover:translate-x-1'
+						/>
 					</NavLink>
 				</div>
 
-				{/* Mobile actions */}
+				{/* Mobile Actions */}
 				<div className='flex items-center gap-3 lg:hidden'>
 					<ThemeToggle />
 
@@ -111,12 +112,12 @@ const Navbar = () => {
 						aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
 						aria-expanded={open}
 					>
-						{open ? <FaTimes size={17} /> : <FaBars size={17} />}
+						{open ? <X size={19} /> : <Bars3 size={19} />}
 					</button>
 				</div>
 			</nav>
 
-			{/* Mobile navigation */}
+			{/* Mobile Navigation */}
 			{open && (
 				<div className='absolute left-0 top-full w-full border-b border-slate-200 bg-white px-5 pb-6 pt-3 shadow-xl dark:border-white/10 dark:bg-[#0b1220] lg:hidden'>
 					<div className='mx-auto flex max-w-7xl flex-col'>
@@ -146,7 +147,7 @@ const Navbar = () => {
 							onClick={() => setOpen(false)}
 							className='mt-5 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700'
 						>
-							Let's Talk <FaArrowRight size={12} />
+							Let's Talk <ArrowRight size={14} />
 						</NavLink>
 					</div>
 				</div>
