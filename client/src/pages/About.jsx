@@ -32,14 +32,11 @@ const getDocumentUrl = filePath => {
 
 	const cleanPath = filePath.trim()
 
-	if (/^https?:\/\//i.test(cleanPath)) {
-		return cleanPath
-	}
+	if (/^https?:\/\//i.test(cleanPath)) return cleanPath
 
 	return `${BACKEND_URL}/${cleanPath.replace(/^\/+/, '')}`
 }
-const resumeUrl = getDocumentUrl(about.resumeUrl)
-const cvUrl = getDocumentUrl(about.cvUrl)
+
 const About = () => {
 	const [about, setAbout] = useState(defaultAbout)
 	const [loading, setLoading] = useState(true)
@@ -61,7 +58,6 @@ const About = () => {
 				}
 			} catch (err) {
 				console.error('Error fetching About information:', err)
-
 				if (active) setError(true)
 			} finally {
 				if (active) setLoading(false)
@@ -75,6 +71,7 @@ const About = () => {
 		}
 	}, [])
 
+	// Document URLs must be calculated inside the component.
 	const resumeUrl = getDocumentUrl(about.resumeUrl)
 	const cvUrl = getDocumentUrl(about.cvUrl)
 
@@ -192,7 +189,6 @@ const About = () => {
 								</p>
 							</div>
 
-							{/* DATABASE RESUME AND CV */}
 							<div className='mt-9 flex flex-wrap gap-4'>
 								{resumeUrl && (
 									<a
